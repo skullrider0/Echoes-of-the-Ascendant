@@ -1,4 +1,4 @@
-# Echoes of the Ascendant • 0.6.0
+# Echoes of the Ascendant • 0.7.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
 ## Play
@@ -37,7 +37,15 @@ Press **P** to manage property. **Left / Right** cycles plots. **Tab** switches 
 
 ### Construction crews
 
-On the land page use **2** to choose Ren (5g, normal speed), Tala (12g, 1.6×) or Orrin (24g, 2.5×). The listed total includes the contractor fee. Select a project, then **Enter** to pay once and start construction. Any other key cancels the quote before payment. A hired builder stays on site until completion. Each builder and each property can handle one project at a time, so different crews can work in parallel.
+Press **P**, then **2** to compare builders. A game hour is 20 seconds of active play. A project takes its base seconds divided by builder speed, rounded up to the next whole second. Multiply those seconds by the hourly rate and divide by 20. Round the final wage up once to whole gold. Base costs and materials are separate.
+
+| Builder | Speed | Gold per game hour | Tier 1 cottage hours | Wages | Total with 32g base |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Ren | 1× | 16 | 2.50 | 40g | 72g |
+| Tala | 1.6× | 28 | 1.60 | 45g | 77g |
+| Orrin | 2.5× | 48 | 1.00 | 48g | 80g |
+
+A first cottage also uses three wood. Select a project and press **Enter** to prepay the full quote. Any other key cancels before payment. Each builder and property handles one project at a time. The panel tracks worked hours and prepaid wages. Existing 0.6 jobs finish at the original flat fee with no additional charge.
 
 | Land page | Action |
 | --- | --- |
@@ -50,7 +58,11 @@ On the land page use **2** to choose Ren (5g, normal speed), Tala (12g, 1.6×) o
 | 9 | Collect accrued rent. Each plot holds up to 300 gold |
 | 0 | Travel to the selected owned plot outside the Choir |
 
-Construction, crops and rent advance during unpaused gameplay, including time spent away from the plot. Closing the game stops these timers. Cottages have exteriors and earn rent. Interiors and tenant simulation are not yet implemented.
+### 0.7.0 • Tenants and away progress
+
+After a cottage is finished, travel to the plot with **P → 0**. Walk to the cottage door and press **E**. Nell lives at Honeyfield, Bram at Orchard Hill and Sora at Moonrise Vale. Approach the tenant and press **E** to hear a request. Press **E** again to give the item from your pack. Each of three favors adds one gold per active minute to that property's rent. **R** leaves immediately. You can also use **E** near the interior door.
+
+Properties advance during unpaused gameplay. Press **O** in the property menu to enable optional away progress. Close the game window normally to record departure. The next load credits elapsed real seconds up to 480 seconds, one game day, for construction, crop growth and rent only. Force-stopping the process may skip the departure save. The option starts off.
 
 ## 0.5.0 • Hearth and Hammer
 
@@ -138,7 +150,7 @@ Once the Hollow Crown falls, walk under the red gate and press **E**. Defeat two
 
 ## Saves
 
-An existing 0.5 save gets a vale1.json.v05.bak copy before migration. Deeds, construction time, worker assignments, uncollected rent, seeds and bed states persist. A 0.4 save gets a vale1.json.v04.bak backup on first migration. Inventory, permanent equipment, professions, completed orders and remaining meal effect time persist. Tracking, cooldowns and patch depletion reset on launch.
+A 0.6 save is backed up to vale1.json.v06.bak before conversion to hourly contracts. An existing 0.5 save gets a vale1.json.v05.bak copy before migration. Deeds, construction time, worker assignments, uncollected rent, seeds and bed states persist. A 0.4 save gets a vale1.json.v04.bak backup on first migration. Inventory, permanent equipment, professions, completed orders and remaining meal effect time persist. Tracking, cooldowns and patch depletion reset on launch.
 
 Progress saves automatically to user://vale1.json after interactions, credited kills, purchases and every 30 seconds of gameplay. Quit normally to save NPC progress. Position, health and active dungeon waves reset on launch. The first load of an unversioned save makes a sibling vale1.json.v02.bak copy before migration. A schema-1 save from 0.3 gets a vale1.json.v03.bak copy. NPC contract stages and ranks persist, but exact walking positions and temporary meetings reset. If saving is disabled, close the game, preserve the problematic file and restore a known good backup. To replay, close the game and rename that save in Godot's user data folder.
 
@@ -158,7 +170,7 @@ For ZIP installs, download [main as a ZIP](https://github.com/skullrider0/Echoes
 
 ## Project status
 
-This is a source prototype. Characters use articulated procedural meshes. Dialogue and adventurer behavior are scripted. Houses block movement but some scenery has no collision. Interiors, an open market and native release builds are still pending.
+This is a source prototype. Characters use articulated procedural meshes. Dialogue and adventurer behavior are scripted. Houses block movement but some scenery has no collision. Interiors for other buildings, an open market and native release builds are still pending.
 
 - [Development and release guide](DEVELOPMENT.md)
 - [Planned milestones](ROADMAP.md)

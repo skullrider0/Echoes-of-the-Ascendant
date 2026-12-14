@@ -4,6 +4,13 @@
 
 No pending changes recorded.
 
+## 0.7.0 — 2026-12-14
+
+- Replaced flat builder fees with prepaid hourly wages based on actual construction duration. Existing contracts retain their original price.
+- Added furnished rental cottages, three named tenants, nine requests and persistent rent increases.
+- Added optional away progress for jobs, crops and rent, capped at one game day per normal shutdown.
+- Six headless scenarios and a separate 0.6 restart check passed. Desktop rendering and play feel remain unverified.
+
 ## 0.6.0 — 2026-12-14
 
 - Added a P property menu, three deeds and three named contractors with separate fees and work speeds.

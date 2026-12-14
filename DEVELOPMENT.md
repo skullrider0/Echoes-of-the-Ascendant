@@ -32,6 +32,7 @@ git switch -c feature/kite-memory
 | radar.gd and atlas.gd | Local minimap, regional positions and travel |
 | social.gd | Membership, favor gates, companion choice, job routing and ranks |
 | frontier.gd | Eight destinations, waystones and regional spawns |
+| cottage.gd | Interior, tenant requests and entrance handling |
 | estates.gd and estate_art.gd | Deeds, contracts, timed farming, property panels and site meshes |
 | trades.gd | Field book, gathering, animal movement, recipes, meal effects and orders |
 | field_art.gd | Station, supply and wildlife geometry |
@@ -47,7 +48,7 @@ Use Godot 4.7.2 Standard from the repository root.
 godot --headless --quit-after 6 -- --test
 ```
 
-Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all five PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
+Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all six PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
 
 For a manual pass, back up your normal save and move it aside first.
 
@@ -67,9 +68,13 @@ For a manual pass, back up your normal save and move it aside first.
 
 - Inspect plot signs, travel arrivals, bed selection, scaffolding, finished cottages and roof colors in both camera modes. Hire different crews on two sites. Exit during construction and crop growth, restart and check that materials were charged only once.
 
+- Compare each builder on a first cottage. Verify 72, 77 and 80 gold plus three wood. Check the entrance, furnishings and tenant interactions in both camera modes. Exit the window normally with away progress enabled and verify rent on two subsequent loads.
+
 ## Save compatibility
 
-estate_version 1 stores fields prefixed lot0 through lot2, shared seed counts and farming harvests. Worker and project IDs are one-based with zero for idle. Check estates.gd defaults and validation before adding projects or changing caps. Progress uses whole active-play seconds. First load of a trades-era save creates a .v05.bak sibling.
+Estate version 2 adds prepaid duration, labor and tenant favor counts. Existing version 1 jobs with zero recorded duration remain prepaid. The .v06.bak copy precedes the first version 2 write. The optional away_since timestamp is consumed once at startup. Use a temporary XDG_DATA_HOME when testing migrations outside the built-in test mode.
+
+estate_version 2 stores fields prefixed lot0 through lot2, shared seed counts and farming harvests. Worker and project IDs are one-based with zero for idle. Check estates.gd defaults and validation before adding projects or changing caps. Progress uses whole active-play seconds. First load of a trades-era save creates a .v05.bak sibling.
 
 trade_version 1 adds flat numeric keys via trades.gd defaults. Values are initialized before ledger validation. A social_version save without trade_version gets a .v04.bak backup. Keep the meal IDs stable because buff stores the one-based index and remaining stores whole seconds.
 

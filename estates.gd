@@ -4,7 +4,9 @@ const LOTS=["Honeyfield","Orchard Hill","Moonrise Vale"]
 const POS=[Vector3(46,0,18),Vector3(-46,0,18),Vector3(18,0,-46)]
 const PRICE=[35,75,120]
 const CREWS=["Ren","Tala","Orrin"]
-const FEES=[5,12,24]
+const RATES=[16,28,48]
+const HOUR=20.0
+const AWAY_LIMIT=480
 const SPEED=[1.,1.6,2.5]
 const PROJECT=["","Cottage","Extra beds","Spring well","Farm shop","Glasshouse"]
 const KEYS=["","house","beds","well","shop","glass"]
@@ -13,7 +15,7 @@ const CROPS=["wheat","berry","herb","cap"]
 const TITLES=["Wheat","Berry","Herb","Mushroom"]
 const TIME=[45,65,75,90]
 const PAY=[3,4,5,6]
-const FIELDS={"owned":1,"house":3,"beds":1,"well":1,"shop":1,"glass":1,"tile":3,"worker":3,"job":5,"seconds":300,"rent":300,"period":59}
+const FIELDS={"owned":1,"house":3,"beds":1,"well":1,"shop":1,"glass":1,"tile":3,"worker":3,"job":5,"seconds":300,"rent":300,"period":59,"duration":300,"labor":1000,"favor":3}
 var g
 var d
 var art=preload("res://estate_art.gd").new()
@@ -33,7 +35,8 @@ static func key(i,name):
 	return "lot%d_%s"%[i,name]
 
 static func defaults(state):
-	if not state.has("estate_version"): state.estate_version=1
+	if not state.has("estate_version"): state.estate_version=2
+	state.merge({"away_enabled":false,"away_since":0})
 	if not state.has("farming"): state.farming=0
 	for k in CROPS:
 		if not state.has("seed_"+k): state["seed_"+k]=0
@@ -46,7 +49,7 @@ static func defaults(state):
 				if not state.has(field): state[field]=0
 
 static func valid(state):
-	if state.get("estate_version",1)!=1: return false
+	if state.get("estate_version",1) not in [1,2]: return false
 	var busy=[]
 	for i in 3:
 		for k in FIELDS:
@@ -193,10 +196,29 @@ func price(i,j,_w):
 	var rank=val(i,"house")+1 if j==1 else 1
 	return [[PRICE[i],0,0,0],[32*rank,3*rank,rank-1,50*rank],[20,3,0,35],[35,2,1,55],[45,4,1,65],[65,5,2,90]][j].duplicate()
 
-func quote(i,j,w):
+# One bill per job. Actual duration uses the same whole-second clock as construction.
+func invoice(i,j,w):
 	var cost=price(i,j,w)
-	if j==0: return "Buy deed for %dg   /   Includes 2 beds and 2 seeds of each kind"%cost[0]
-	return "%s   •   %dg total (fee %dg)   /   %d wood   %d ingots   /   %ds"%[CREWS[w],cost[0]+FEES[w],FEES[w],cost[1],cost[2],ceili(cost[3]/SPEED[w])]
+	var duration=ceili(cost[3]/SPEED[w])
+	var labor=ceili(duration*RATES[w]/HOUR)
+	return {"base":cost[0],"wood":cost[1],"bars":cost[2],"duration":duration,"labor":labor,"total":cost[0]+labor}
+
+func quote(i,j,w):
+	if j==0: return "Buy deed for %dg   /   Includes 2 beds and 2 seeds of each kind"%PRICE[i]
+	var bill=invoice(i,j,w)
+	return "%.2fh  •  %dg labor + %dg base = %dg    /    %d wood   %d bars"%[bill.duration/HOUR,bill.labor,bill.base,bill.total,bill.wood,bill.bars]
+
+func rent_rate(i):
+	return 3*val(i,"house")*(i+1)+val(i,"favor")
+
+func resume_away(now):
+	if not d.away_enabled or d.away_since<=0 or g.ledger.blocked: return
+	var duration=clampi(now-d.away_since,0,AWAY_LIMIT)
+	d.away_since=0
+	if duration>0:
+		tick(float(duration))
+		g.say("Property report   /   %.2f game hours elapsed while away."%(duration/HOUR))
+	g.save()
 
 func purchase(i,j,w):
 	if j==0 and val(i,"owned"): return "Already owned."
@@ -206,12 +228,12 @@ func purchase(i,j,w):
 		if val(i,KEYS[j])>=FIELDS[KEYS[j]]: return "Already completed."
 		if j==5 and not val(i,"beds"): return "Expand the beds before adding glass."
 		if busy(w)>=0: return CREWS[w]+" is working at "+LOTS[busy(w)]+"."
-	var cost=price(i,j,w)
-	var total=cost[0]+(FEES[w] if j else 0)
-	if d.gold<total or d.wood<cost[1] or d.ingot<cost[2]: return "Insufficient gold, wood or ingots."
+	var cost=invoice(i,j,w)
+	var total=cost.total
+	if d.gold<total or d.wood<cost.wood or d.ingot<cost.bars: return "Insufficient gold, wood or ingots."
 	d.gold-=total
-	d.wood-=cost[1]
-	d.ingot-=cost[2]
+	d.wood-=cost.wood
+	d.ingot-=cost.bars
 	if j==0:
 		put(i,"owned",1)
 		for k in CROPS: d["seed_"+k]+=2
@@ -219,7 +241,9 @@ func purchase(i,j,w):
 	else:
 		put(i,"job",j)
 		put(i,"worker",w+1)
-		put(i,"seconds",ceili(cost[3]/SPEED[w]))
+		put(i,"seconds",cost.duration)
+		put(i,"duration",cost.duration)
+		put(i,"labor",cost.labor)
 		show_work(i)
 	g.save()
 	g.tone(590)
@@ -241,7 +265,7 @@ func finish(i):
 	p.sign.queue_free()
 	p.site.queue_free()
 	put(i,KEYS[j],val(i,KEYS[j])+1)
-	for k in ["worker","job","seconds"]: put(i,k,0)
+	for k in ["worker","job","seconds","duration","labor"]: put(i,k,0)
 	if j==3:
 		for n in count(i):
 			if val(i,"crop"+str(n)): put(i,"wet"+str(n),1)
@@ -265,7 +289,7 @@ func tick(dt):
 			if not val(i,"owned"): continue
 			if val(i,"house") and val(i,"rent")<300:
 				put(i,"period",(val(i,"period")+1)%60)
-				if not val(i,"period"): put(i,"rent",mini(300,val(i,"rent")+3*val(i,"house")*(i+1)))
+				if not val(i,"period"): put(i,"rent",mini(300,val(i,"rent")+rent_rate(i)))
 			if val(i,"job"):
 				put(i,"seconds",val(i,"seconds")-1)
 				if val(i,"seconds")==0: finish(i)
@@ -305,11 +329,16 @@ func handle(button):
 		return
 	elif button in [KEY_LEFT,KEY_RIGHT]:
 		current=posmod(i+(1 if button==KEY_RIGHT else -1),3)
+	elif button==KEY_O:
+		d.away_enabled=not d.away_enabled
+		d.away_since=0
+		message="Away progress enabled for up to one game day." if d.away_enabled else "Away progress disabled."
+		g.save()
 	elif button==KEY_TAB:
 		farm=not farm
 	elif button==KEY_0:
 		if not val(i,"owned"): message="Purchase this land to unlock travel."
-		elif g.choir.wave: message="Leave the Choir before traveling."
+		elif g.choir.wave or g.cabin.inside(): message="Step outside before traveling."
 		else:
 			close()
 			g.choir.warp(POS[i]+Vector3.BACK*6)
@@ -367,7 +396,10 @@ func refresh():
 	var job=val(i,"job")
 	var rows=["BELLFLOWER    /    "+("FARMING" if farm else "LAND OFFICE")+"          ←  →   Plot      Tab   Switch page      0   Visit      P   Close",
 		"","%d / 3     %s     •     %s            %dg     /     %d wood     /     %d ingots"%[i+1,LOTS[i],"Owned" if own else "For sale",d.gold,d.wood,d.ingot],
-		"Project   /   "+("%s with %s   •   %ds remaining"%[PROJECT[job],CREWS[val(i,"worker")-1],val(i,"seconds")] if job else "None")+"     •     Close menus to advance time.",""]
+		"Project   /   "+("%s with %s   •   %ds remaining"%[PROJECT[job],CREWS[val(i,"worker")-1],val(i,"seconds")] if job else "None")+"    •    O   Away progress "+("ON" if d.away_enabled else "OFF"),""]
+	if job:
+		var duration=val(i,"duration")
+		rows[4]="Prepaid   /   %.2f of %.2f hours worked    •    %dg labor"%[(duration-val(i,"seconds"))/HOUR,duration/HOUR,val(i,"labor")] if duration else "Original contract prepaid. No new charges."
 	if farm:
 		rows.append("Farming Lv %d   /   %d harvests     •     Select with 1–4. Crops go into your cooking pack."%[level(),d.farming])
 		for k in 4:
@@ -381,11 +413,11 @@ func refresh():
 		else: rows.append("Buy the deed on the land page for two beds and starter seeds.")
 	else:
 		rows.append("1    "+("Deed held" if own else quote(i,0,selected))+"     •     Rent %dg per cottage tier per minute"%((i+1)*3))
-		rows.append("2    Choose builder    /    Fee included in every project quote")
+		rows.append("2    Choose builder    /    20 seconds = 1 game hour. Labor rounds up once.")
 		var crew=[]
 		for w in 3:
 			var location=busy(w)
-			crew.append("%s%s  %dg  %.1f×  %s"%["> " if w==selected else "",CREWS[w],FEES[w],SPEED[w],"Free" if location<0 else "Busy"])
+			crew.append("%s%s  %dg/h  %.1f×  %s"%["> " if w==selected else "",CREWS[w],RATES[w],SPEED[w],"Free" if location<0 else "Busy"])
 		rows.append("       ".join(crew))
 		rows.append("")
 		for j in range(1,6):
@@ -396,6 +428,6 @@ func refresh():
 	rows.append("")
 	if pending>=0:
 		rows.append(("Deed" if pending==0 else PROJECT[pending])+"   /   "+quote(i,pending,selected))
-		rows.append("Enter   Confirm purchase     •     Any other key cancels")
-	else: rows.append(message if message!="" else "Each builder handles one project at a time. Tab opens farm supplies.")
+		rows.append(("Enter   Confirm deed" if pending==0 else "Enter   Prepay %s at %dg/hour   •   %ds build"%[CREWS[selected],RATES[selected],invoice(i,pending,selected).duration])+"     •     Any other key cancels")
+	else: rows.append(message if message!="" else "E at the cottage door to visit your tenant.   /   Rent now %dg per minute."%rent_rate(i)+"")
 	menu.text="\n".join(rows)

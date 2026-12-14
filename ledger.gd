@@ -29,7 +29,7 @@ func load_into(path,state):
 		if state[key] is bool:
 			if not value is bool: return fail("Invalid flag in save.")
 		else:
-			if not (value is float or value is int) or not is_finite(value) or value<0 or value>100000000:
+			if not (value is float or value is int) or not is_finite(value) or value<0 or value>(10000000000 if key=="away_since" else 100000000):
 				return fail("Invalid number in save.")
 			if key!="hour":
 				if value!=floor(value): return fail("Invalid count in save.")
@@ -38,6 +38,10 @@ func load_into(path,state):
 	if obj.has("trade_version") and not obj.has("estate_version"):
 		if not FileAccess.file_exists(path+".v05.bak") and DirAccess.copy_absolute(path,path+".v05.bak")!=OK:
 			return fail("Property backup failed.")
+	if obj.get("estate_version",0)==1:
+		if not FileAccess.file_exists(path+".v06.bak") and DirAccess.copy_absolute(path,path+".v06.bak")!=OK:
+			return fail("Contract migration backup failed.")
+		obj.estate_version=2
 	if not preload("res://trades.gd").valid(obj): return fail("Unsupported trades save.")
 	if obj.has("social_version") and not obj.has("trade_version"):
 		if not FileAccess.file_exists(path+".v04.bak") and DirAccess.copy_absolute(path,path+".v04.bak")!=OK:

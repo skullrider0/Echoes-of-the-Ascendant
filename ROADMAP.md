@@ -1,14 +1,14 @@
 # Proposed milestones
 
-See [the changelog](CHANGELOG.md) for shipped systems. The 0.6.0 update adds property management, contractors and farming.
+See [the changelog](CHANGELOG.md) for shipped systems. 0.7.0 adds hourly contracts, cottage tenants and optional away progress.
 
 | Target | Focus | Playable acceptance check |
 | --- | --- | --- |
-| 0.6.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
-| 0.6.2 | Artisan specializations | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
-| 0.7 | Anime art and combat | Replace articulated primitives with original rigged characters, telegraph attacks and improve first-person animations |
-| 0.8 | Simulated guild life | Adventurers compete for contracts, trade items and remember promises |
-| 0.9 | Deeper settlements | Add interiors and revisit a settlement changed by a decision |
+| 0.7.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
+| 0.7.2 | Artisan specializations | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
+| 0.8 | Anime art and combat | Replace articulated primitives with original rigged characters, telegraph attacks and improve first-person animations |
+| 0.9 | Simulated guild life | Adventurers compete for contracts, trade items and remember promises |
+| 0.10 | Deeper settlements | Add town shop interiors and revisit a settlement changed by a decision |
 
 ## Suggested next issue
 

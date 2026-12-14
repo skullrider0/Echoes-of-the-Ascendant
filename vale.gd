@@ -155,6 +155,7 @@ func panel(x,y,w,h,color):
 	return l
 
 var radar=preload("res://radar.gd").new()
+var cabin=preload("res://cottage.gd").new()
 var estates=preload("res://estates.gd").new()
 var trades=preload("res://trades.gd").new()
 var frontier=preload("res://frontier.gd").new()
@@ -288,6 +289,8 @@ func _ready():
 	atlas.hide()
 	trades.build(self)
 	estates.build(self)
+	cabin.setup(self)
+	estates.resume_away(int(Time.get_unix_time_from_system()))
 	journal=panel(200,62,880,596,"fff1cc")
 	journal.get_parent().color=Color("0b1325fc")
 	journal.get_parent().hide()
@@ -310,9 +313,18 @@ func save():
 	autosave=0.
 
 func _notification(what):
-	if what==NOTIFICATION_WM_CLOSE_REQUEST and folk.size()==4: save()
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and folk.size()==4:
+		if data.away_enabled: data.away_since=int(Time.get_unix_time_from_system())
+		save()
 
 func interact():
+	if cabin.inside():
+		cabin.interact()
+		return
+	var index=cabin.nearby()
+	if index>=0:
+		cabin.enter(index)
+		return
 	if target==null or choir.wave: return
 	if target in estates.objects:
 		estates.use(target)
@@ -405,7 +417,10 @@ func _input(e):
 		if e.keycode==KEY_B:
 			trades.open(0)
 			return
-		if e.keycode==KEY_TAB and not choir.wave:
+		if cabin.inside() and e.keycode==KEY_R:
+			cabin.leave()
+			return
+		if e.keycode==KEY_TAB and not choir.wave and not cabin.inside():
 			atlas.note=""
 			atlas.show()
 			atlas.queue_redraw()
@@ -451,6 +466,7 @@ func _input(e):
 			fp=not fp
 			trail.clear()
 		if e.keycode==KEY_E: interact()
+		if cabin.inside(): return
 		if e.keycode==KEY_SPACE and dash<=0 and cd<=.12:
 			cd=0.
 			buffered=false
@@ -464,7 +480,7 @@ func _input(e):
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.003
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
-	if e is InputEventMouseButton and e.pressed and e.button_index==1 and dash<=1.1-ROLL:
+	if not cabin.inside() and e is InputEventMouseButton and e.pressed and e.button_index==1 and dash<=1.1-ROLL:
 		if cd<=0: begin_cut(false)
 		elif cd<.24: buffered=true
 
@@ -632,7 +648,7 @@ func hurt(amount):
 
 func time_of_day(dt):
 	var old_hour=int(data.hour)
-	data.hour=fmod(data.hour+dt/20.,24.)
+	data.hour=fmod(data.hour+dt/estates.HOUR,24.)
 	if old_hour!=int(data.hour):
 		if int(data.hour)==18: say("[Vale]   Lantern hour. Jun is heading back to the infirmary.")
 		if int(data.hour)==6: say("[Vale]   Dawn broke. Jun is gathering by the road.")
@@ -670,7 +686,10 @@ func _process(dt):
 	var dir=dodge if roll>0 else direction()
 	walk(hero,dir,3.6+5.6*sin(PI*roll) if roll>0 else (2.7 if cd>0 else 5.2+.7*data.boots+.28*social.perk(1,"a")),dt)
 	hero.rotation.y=lerp_angle(yaw,roll_yaw,smoothstep(0.,.15,roll)*(1.-smoothstep(.83,1.,roll)))
-	if choir.wave: hero.position=choir.CENTER+(hero.position-choir.CENTER).limit_length(13.7)
+	if cabin.inside():
+		cabin.limit_move()
+		cabin.tick(dt)
+	elif choir.wave: hero.position=choir.CENTER+(hero.position-choir.CENTER).limit_length(13.7)
 	else: hero.position=hero.position.limit_length(102)
 	for h in walls:
 		var v=hero.position-h.position
@@ -682,7 +701,7 @@ func _process(dt):
 	if not fp:
 		for i in 22:
 			var next=cam.position+cam.basis.z*.21
-			var blocked=next.y<.28
+			var blocked=next.y<.28 or (cabin.inside() and cabin.blocked(next))
 			for h in walls:
 				if abs(next.x-h.position.x)<3.1 and abs(next.z-h.position.z)<3.6: blocked=true
 			if blocked: break
@@ -714,6 +733,11 @@ func _process(dt):
 	if ledger.blocked: status.text="SAVING DISABLED\n"+ledger.message+"\nCheck vale1.json before playing."
 	hud.text="BELLFLOWER     /     %s     •     HP %d\n%s\nSky ore   %d     /     Cores   %d     /     Kills   %d"%["Bellsmith" if data.quest==2 else "Wanderer",hp,task,data.ore,data.cores,data.kills]
 	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "P   Land & farm    •    J   Gear    •    G   Party",max(0.,burst)]
+	if cabin.inside():
+		hint.text=cabin.prompt()+"\nR   Exit     /     P   Land office     /     V   Camera"
+		hud.text=estates.LOTS[cabin.lot]+"   /   Tier %d cottage\nTenant   %s      •      Rent %dg per minute\nRequests completed    %d / 3"%[cabin.tier,cabin.NAMES[cabin.lot],estates.rent_rate(cabin.lot),estates.val(cabin.lot,"favor")]
+	elif cabin.nearby()>=0:
+		hint.text="E   Enter cottage     /     Visit your tenant"
 	if "--test" in OS.get_cmdline_user_args() and not has_meta("tested"):
 		set_meta("tested",true)
 		check_game()
@@ -784,6 +808,7 @@ func check_game():
 	test_world()
 	test_trades()
 	test_estates()
+	test_contracts()
 	print("PASS roll, combo timing, quest, party, camera, combat, save, simulation")
 	get_tree().quit()
 
@@ -1113,3 +1138,45 @@ func test_estates():
 	assert(ledger.load_into(savepath,restored))
 	assert(restored.lot0_house==3 and restored.lot2_glass==1 and restored.farming==2)
 	print("PASS deeds, confirmations, paid crews, construction, rent, crops, irrigation, greenhouse, sales and save reload")
+
+func test_contracts():
+	for w in 3:
+		var bill=estates.invoice(1,1,w)
+		assert(bill.duration==[50,32,20][w])
+		assert(bill.labor==[40,45,48][w])
+		assert(bill.total==[72,77,80][w])
+		assert(estates.invoice(1,5,w).labor>bill.labor)
+	estates.current=1
+	estates.open()
+	estates.selected=1
+	estates.handle(KEY_3)
+	assert(estates.menu.get_combined_minimum_size().x<=estates.menu.size.x)
+	var gold=data.gold
+	estates.handle(KEY_ENTER)
+	assert(data.gold==gold-77 and estates.val(1,"labor")==45)
+	estates.close()
+	estates.tick(8.)
+	data.away_enabled=true
+	data.away_since=100
+	estates.resume_away(124)
+	assert(estates.val(1,"house")==1 and data.gold==gold-77)
+	estates.resume_away(300)
+	assert(estates.val(1,"rent")==0)
+	data.away_since=300
+	estates.resume_away(9000)
+	assert(estates.val(1,"rent")==48)
+	hero.position=cabin.door(1)
+	interact()
+	assert(cabin.inside())
+	hero.position=cabin.tenant.global_position+Vector3.BACK
+	var wood=data.wood
+	interact()
+	assert(wood==data.wood)
+	interact()
+	assert(wood-1==data.wood and estates.rent_rate(1)==7)
+	cabin.leave()
+	assert(not cabin.inside() and hero.position.distance_to(cabin.door(1))<2)
+	var restored={}
+	assert(ledger.load_into(savepath,restored))
+	assert(restored.lot1_favor==1 and restored.away_since==0)
+	print("PASS hourly quotes, prepaid labor, capped away time, cottage entry and tenant requests")
