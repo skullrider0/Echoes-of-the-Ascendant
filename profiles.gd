@@ -15,6 +15,7 @@ static func form(p,x,y,z,rings,c,n=9,flash=null):
 				var k=(j+1)%n
 				for pt in [prev[j],prev[k],loop[k],prev[j],loop[k],loop[j]]: tool.add_vertex(pt)
 		prev=loop
+	if n>=12: tool.index()
 	tool.generate_normals()
 	var node=MeshInstance3D.new()
 	node.mesh=tool.commit()

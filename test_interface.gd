@@ -21,6 +21,28 @@ func run():
 	root.add_child(game)
 	ui=game.menu_ui
 	assert(ui.screen()=="mirror")
+	await click(508,62)
+	assert(game.mirror.draft.look9==8 and game.mirror.draft.look14==2)
+	assert(game.data.look9==0 and game.mirror.zoom)
+	assert(game.mirror.draft.coat==game.data.coat)
+	for style in 7:
+		game.mirror.draft.look8=style
+		game.mirror.rebuild()
+		var actor=game.mirror.preview
+		assert(actor.eyes.size()==2)
+		actor.pose(.08,false,0.,0,-1.)
+		assert(actor.eyes[0].scale.y<.1)
+		actor.pose(.08,false,0.,0,-1.)
+		assert(actor.eyes[1].scale.y>.7)
+	game.mirror.raven()
+	var first=game.mobs[0].rig
+	var second=game.mobs[1].rig
+	assert(first.body.get_child(0).mesh==second.body.get_child(0).mesh)
+	assert(first.flash!=second.flash)
+	for enemy in game.mobs:
+		var count=enemy.rig.find_children("*","MeshInstance3D",true,false).size()
+		assert(count>0 and count<=14)
+	print("PASS preset, seven hair options, blinking, shared meshes and independent hit flashes")
 	await click(563,149)
 	assert(game.mirror.draft.look0==1)
 	await click(578,642)
@@ -120,6 +142,6 @@ func run():
 	game=load("res://vale.tscn").instantiate()
 	game.savepath="user://interface-test.json"
 	root.add_child(game)
-	assert(not game.mirror.opened() and game.data.look0==1)
+	assert(not game.mirror.opened() and game.data.look0==1 and game.data.look9==8 and game.data.look14==2)
 	print("PASS skill, map, merchant, roster, journal and returning character")
 	quit()

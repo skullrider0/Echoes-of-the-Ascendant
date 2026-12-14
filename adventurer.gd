@@ -4,6 +4,9 @@ extends Node3D
 var root
 var body
 var head
+var eyes=[]
+var openness=1.
+var blink=0.
 var cloth
 var arms=[]
 var legs=[]
@@ -70,45 +73,17 @@ func build(world,hair,coat,style,profile=null):
 	root=joint(self,Vector3.UP*.91)
 	body=joint(root,Vector3.ZERO)
 	body.scale.x=frame
-	Tailor.form(body,0,0,0,[[.015,.205,.138],[.125,.171,.116],[.265,.218,.147],[.365,.242,.144],[.419,.142,.101],[.424,.066,.064]],coat,16)
-	Tailor.form(body,0,0,0,[[.029,.211,.143],[.062,.213,.152],[.104,.178,.121]],dark,16)
 	shape(body,Vector3.UP*.41,Vector3(.17,.22,.16),skin,3)
-	# Embroidered split coat, belt, cross-body sash and satchel
-	Tailor.form(body,0,0,0,[[-.169,.271,.191],[-.11,.255,.174],[.039,.204,.132]],coat,16)
-	shape(body,Vector3(0,-.165,0),Vector3(.55,.035,.4),metal,3)
-	shape(body,Vector3(0,.23,-.144),Vector3(.068,.49,.04),"63394a",0).rotation.z=.78
-	shape(body,Vector3.UP*.052,Vector3(.467,.093,.355),INK,3)
-	shape(body,Vector3(0,.05,-.169),Vector3(.105,.09,.04),metal,0)
 	shape(body,Vector3(-.215,.025,.075),Vector3(.13,.155,.15),"984e36",0)
 	cloth=joint(body,Vector3(0,.375,.118))
-	for s in [-1,1]:
-		var flap=joint(cloth,Vector3(.084*s,0,0))
-		flap.rotation.z=s*.15
-		shape(flap,Vector3(0,-.385,0),Vector3(.244,.78,.055),dark,3)
-		shape(flap,Vector3(0,-.761,0),Vector3(.245,.042,.056),metal,3)
-		shape(flap,Vector3(0,-.5,.033),Vector3(.084,.084,.015),lining,0).rotation.z=.785
-	for i in 2:
-		var ribbon=joint(cloth,Vector3(.025,.058,.085))
-		ribbon.rotation.z=.41+i*.34
-		var size=.49-i*.135
-		shape(ribbon,Vector3.DOWN*size*.5,Vector3(.093,size,.034),lining,0)
-		shape(ribbon,Vector3.DOWN*(size-.039),Vector3(.095,.024,.036),metal,0)
-	shape(body,Vector3.UP*.437,Vector3(.435,.145,.39),lining)
-	shape(body,Vector3(0,.406,-.192),Vector3(.103,.105,.04),metal,0).rotation.z=.785
+	preload("res://regalia.gd").cloak(cloth,v[17],dark,lining,metal)
+	shape(body,Vector3.UP*.437,Vector3(.364,.133,.321),lining)
+	shape(body,Vector3(0,.406,-.2),Vector3(.064,.064,.025),metal,0).rotation.z=.785
 	head=joint(body,Vector3.UP*.487)
 	Design.face(self,v,hair,shade,metal)
 	head.scale.x/=frame
 	head.scale*=.84
 	head.position.y+=.013
-	# A standing collar and two piped lapels frame the scarf.
-	for side in [-1,1]:
-		shape(body,Vector3(.159*side,.444,.039),Vector3(.091,.185,.226),dark,0).rotation.z=-side*.19
-		shape(body,Vector3(.123*side,.268,-.13),Vector3(.026,.326,.045),metal,0).rotation.z=-side*.31
-		shape(body,Vector3(.151*side,.085,-.124),Vector3(.044,.043,.032),metal)
-	cloth.scale=Vector3(1.24 if v[17]==1 else 1.,[1.,1.26,.54][v[17]],1.)
-	if v[17]==1:
-		shape(cloth,Vector3(0,-.425,.027),Vector3(.472,.885,.064),coat,3)
-		shape(cloth,Vector3(0,-.46,.073),Vector3(.126,.126,.018),metal,0).rotation.z=.785
 	if style==3:
 		shape(head,Vector3.UP*.375,Vector3(.87,.068,.81),dark)
 		shape(head,Vector3.UP*.614,Vector3(.531,.57,.51),coat,2).rotation.z=-.23
@@ -124,10 +99,6 @@ func build(world,hair,coat,style,profile=null):
 		legs.append([hip,knee])
 		var shoulder=joint(body,Vector3(.248*s,.34,0))
 		shape(shoulder,Vector3.DOWN*.116,Vector3(.142,.32,.162),coat,3)
-		Tailor.form(shoulder,0,0,0,[[-.085,.103,.108],[-.046,.11,.119],[.041,.087,.096],[.076,.022,.029]],dark,10)
-		for j in 2:
-			shape(shoulder,Vector3(s*.082,-.039+j*.041,-.067),Vector3(.023,.022,.024),metal)
-		shape(shoulder,Vector3.DOWN*.075,Vector3(.203,.04,.218),metal,3)
 		var elbow=joint(shoulder,Vector3.DOWN*.286)
 		shape(elbow,Vector3.DOWN*.126,Vector3(.123,.26,.138),INK,3)
 		shape(elbow,Vector3.DOWN*.204,Vector3(.135,.047,.148),metal,3)
@@ -135,6 +106,9 @@ func build(world,hair,coat,style,profile=null):
 		shape(wrist,Vector3.ZERO,Vector3(.114,.137,.134),INK)
 		arms.append([shoulder,elbow,wrist])
 	sword=equip(arms[1][2])
+	var rank=profile.coat if player else 0
+	var fabric=coat if not rank else ["","b08465","839aba","74b6b7","b6c3de"][rank]
+	preload("res://regalia.gd").attire(self,fabric,metal,lining,skin,rank)
 	if player: Design.gear(self,profile,metal)
 	armed=style in [0,2,4]
 	pose(0.,false,0.,0,-1.)
@@ -147,6 +121,8 @@ static func swing(u):
 	return Vector2((wind-2.*cut)*recover,wind*recover)
 
 func pose(dt,moving,roll,combo,u):
+	blink=fmod(blink+dt,4.13)
+	for eye in eyes: eye.scale.y=openness*(1.-.94*sin(PI*minf(blink/.16,1.)))
 	stride=move_toward(stride,float(moving),dt*8.)
 	phase+=dt*(3.+stride*9.)
 	var step=sin(phase)*stride

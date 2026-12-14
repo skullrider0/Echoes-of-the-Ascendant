@@ -160,6 +160,7 @@ func atelier():
 			button(292,y,37,24,"‹",adjust.bind(i,KEY_LEFT))
 			button(549,y,37,24,"›",adjust.bind(i,KEY_RIGHT))
 	if not m.typing:
+		button(430,48,168,34,"Raven preset",m.raven)
 		button(91,625,143,40,"Keep existing" if m.intro else "Cancel",KEY_ESCAPE)
 		button(243,625,93,40,"Turn left",KEY_Q)
 		button(343,625,93,40,"Turn right",KEY_E)

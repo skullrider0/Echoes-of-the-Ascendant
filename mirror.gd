@@ -62,7 +62,7 @@ func sync(force=false):
 	old.queue_free()
 	g.trail.clear()
 	var cuff=g.hand.get_child(9)
-	cuff.mesh.material.albedo_color=Color("b1c7d6" if g.data.guard else (Design.COATS[g.data.look14] if not g.data.coat else ["","7f5b4c","455980","628687","54388b"][g.data.coat]))
+	cuff.mesh.material.albedo_color=Color("b1c7d6" if g.data.guard else (Design.COATS[g.data.look14] if not g.data.coat else ["","b08465","839aba","74b6b7","b6c3de"][g.data.coat]))
 
 func opened():
 	return screen.get_parent().visible
@@ -102,9 +102,16 @@ func rebuild():
 	frame_view()
 	refresh()
 
+func raven():
+	var options={1:0,2:0,3:4,4:0,5:0,6:1,7:1,8:0,9:8,14:2,15:1,16:1,17:1}
+	for i in options: draft["look"+str(i)]=options[i]
+	angle=PI-.33
+	zoom=true
+	rebuild()
+
 func frame_view():
 	var scale=preview.scale.y
-	camera.position=Vector3(0,1.575 if zoom else 1.02,1.07 if zoom else 3.42)*scale
+	camera.position=Vector3(0,1.596 if zoom else .997,1.29 if zoom else 3.37)*scale
 	camera.fov=34 if zoom else 39
 
 func animate(dt):

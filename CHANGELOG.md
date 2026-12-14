@@ -4,6 +4,12 @@
 
 No pending changes recorded.
 
+## 0.12.0 — 2026-12-14
+
+- Added the optional Raven preset, three two-tone hair colors, new swept locks, layered eyes, blinking, shaped armor, gauntlets, boots and pleated cloaks.
+- Rebuilt slimes, golems, bats and vampires with continuous wing membranes, articulated plates, fins, facial features and clothing. Mesh resources are shared while damage flashes and poses remain independent.
+- Added a model preview and expanded interface tests. The save schema is unchanged. Older builds require switching to a legacy hair color before downgrading.
+
 ## 0.11.0 — 2026-12-14
 
 - Added first-launch customization, a replayable tutorial, compact HUD, pointer controls, illustrated recipes and cancellable timers.

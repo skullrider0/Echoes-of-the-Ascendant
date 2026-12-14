@@ -119,7 +119,7 @@ godot --headless --quit-after 6 -- --test
 godot --headless --script test_interface.gd --quit-after 180
 ```
 
-Expect nine gameplay PASS lines and four interface PASS lines with no script errors. The interface scenario uses user://interface-test.json and recreates that test file. It injects mouse coordinates in the 1280 × 720 design viewport. Check actual DPI scaling, text sizes, lighting, depth, both cameras, audio and frame pacing on desktop.
+Expect nine gameplay PASS lines and five interface PASS lines with no script errors. The interface scenario uses user://interface-test.json and recreates that test file. It injects mouse coordinates in the 1280 × 720 design viewport. Check actual DPI scaling, text sizes, lighting, depth, both cameras, audio and frame pacing on desktop.
 
 - interface.gd handles pointer hit regions and HUD drawing. Register interactions in the same draw pass as their visual control. Keep timed actions in trades.gd, independent of frame rate.
 - branch.gd uses one public interior with the current branch ID. Keep the saved order in commission.gd stable. guild_book.gd presents rank, objectives, trophies, services and party state.
@@ -127,3 +127,12 @@ Expect nine gameplay PASS lines and four interface PASS lines with no script err
 - wilds.gd places encounters, trails, woodland and grass instances. Change the road length, waystone locations, world bounds, minimap and atlas together. Keep interior coordinates beyond the world boundary.
 - bestiary.gd animates creatures. profiles.gd builds cross sections shared with character models. Keep damage resolution in the simulation.
 - Saves add one boolean, introduced. Missing values open the editor with current choices. Keep existing and Save both dismiss the one-time prompt. The tutorial, temporary picks, seams, unfinished crafting and room positions reset at launch.
+
+## 0.12.0 model pipeline
+
+The two test commands above remain current. The interface suite covers the Raven preset, seven hair options, independent flashes and shared mesh resources. Keep appearance indices stable. New hair colors occupy indices 8–10. Older builds cannot read saves using those indices. Select a legacy color and save before rolling back.
+
+- portrait.gd creates eyes and the swept hairstyle. Keep blink pivots independent of brows, glasses and face details. At extreme frame and height settings, inspect zoom and full-body views.
+- regalia.gd attaches armor, sleeves and cloak to existing pivots. atelier_mesh.gd provides tapered curves and raised plates. Check turning, sprint, roll, mining, equipment and cape clipping in both camera modes.
+- creature_mesh.gd combines static parts per bone, grouping glow separately. Cache keys include the visual variant. Add any new animated joint to both capture and reconstruction. Never share a mutable pose or flash material across enemies.
+- docs/model-preview.jpg is an offline projection of the constructed meshes. Desktop verification should cover material colors, alpha, glow, edge aliasing and performance in a dense pack.

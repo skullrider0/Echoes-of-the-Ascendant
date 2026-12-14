@@ -1,5 +1,15 @@
-# Echoes of the Ascendant • 0.11.0
+# Echoes of the Ascendant • 0.12.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
+
+## 0.12.0 • Raven and the bestiary
+
+Press **C** and click **Raven preset**. Rotate the preview, use Zoom to switch between portrait and full body, then click Save or Cancel. The preset changes cosmetic choices only. It preserves your name, build, equipped items and progression. Equipped armor can cover the ivory coat. Existing characters retain their selected options until saved. Windswept now supports Raven / teal, Ash / rose and Midnight / lilac under Hair color.
+
+![Raven portrait, outfit, upgraded armor and cape above four enemy models](docs/model-preview.jpg)
+
+This software render uses the game meshes with approximate light and an orthographic camera. The first two views use the preset without upgrades. The next two show tier-four armor. Below are the dew slime, rune golem, vampire bat and vampire.
+
+The current game runs offline in single player. The [roadmap](ROADMAP.md) describes quest and AI work followed by the proposed Unraid multiplayer phase.
 
 ## Play
 Extract the archive. In Godot 4.7.2 Standard, import project.godot and press F5. Alternatively run `godot --path .` in this directory. Close the window to exit.
