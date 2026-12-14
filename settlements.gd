@@ -178,6 +178,7 @@ func handle(k):
 			var pay=amount*RATES[current][sale]
 			g.data[LOOT[sale]]-=amount
 			g.data.gold+=pay
+			g.story.trade(current,sale,amount)
 			g.talents.fire(["core_sale","sigil_sale","shard_sale","crest_sale"][sale],amount)
 			message="Sold %d × %s for %dg."%[amount,ITEMS[sale],pay]
 			g.tone(700)

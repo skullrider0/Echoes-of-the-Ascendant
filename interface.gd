@@ -182,6 +182,7 @@ func atelier():
 		button(530,625,106,40,"Save",KEY_ENTER,true)
 
 func guild_tab(i):
+	g.card.message=""
 	g.card.book.page=i
 	g.card.refresh()
 
@@ -197,6 +198,14 @@ func guild():
 		button(1057,601,152,46,"Keep",KEY_X)
 		return
 	for i in 6: button(34+i*202,115,202,55,"",guild_tab.bind(i))
+	button(42,591,231,49,"Lantern Road",guild_tab.bind(6),c.book.page==6)
+	if c.book.page==6:
+		if g.data.lantern_step==2:
+			button(351,535,403,49,"Mira   •   Forge tools first",g.story.submit.bind(1))
+			button(771,535,420,49,"Jun   •   Supply the clinic first",g.story.submit.bind(2))
+		else:
+			button(351,535,840,49,"Begin story" if not g.data.lantern_step else "Report to the registrar",g.story.submit,g.story.ready())
+		return
 	match c.book.page:
 		0:
 			button(339,487,870,46,"",guild_tab.bind(3))
@@ -291,6 +300,7 @@ func hud():
 	if d.assignment: sub=g.card.summary()
 	if g.towns.tracking>=0 and task.size()>2: sub=task[2]
 	if g.trades.track and not g.mine.inside: sub=g.trades.readout.text
+	if g.data.lantern_step and not sub and not g.choir.wave: sub=g.story.objective()
 	if sub:
 		plate(24,149,370,33)
 		text_at(38,172,sub,14,SEA,341)

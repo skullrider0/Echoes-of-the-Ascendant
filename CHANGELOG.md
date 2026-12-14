@@ -4,6 +4,12 @@
 
 No pending changes recorded.
 
+## 0.16.0 — 2026-12-14
+
+- Added Lantern Road to the public guild, with five linked chapters and three recurring assignments independent of the ordinary contract slot.
+- Added courier checkpoints, a permanent shipment choice and location-specific trade credit.
+- Added NPC shifts, assistance from colleagues, improved travel speed, danger avoidance and regrouping at low player health.
+
 ## 0.15.0 — 2026-12-14
 
 - Added a repeatable Glasswind slime hunt, persistent summon progress and the crowned Dew Regent.

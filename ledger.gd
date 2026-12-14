@@ -12,6 +12,7 @@ func fail(reason):
 
 func load_into(path,state):
 	state.merge(EXTRA)
+	state.merge(preload("res://lanterns.gd").BASE)
 	for i in 10: state["quick_%d"%i]=0
 	preload("res://talents.gd").defaults(state)
 	state.merge(preload("res://commission.gd").BASE)
@@ -43,6 +44,7 @@ func load_into(path,state):
 				if value!=floor(value): return fail("Invalid count in save.")
 				obj[key]=int(value)
 				if key.begins_with("quick_") and value>preload("res://belt.gd").ITEMS.size(): return fail("Invalid hotbar item.")
+	if not preload("res://lanterns.gd").valid(obj): return fail("Invalid lantern story.")
 	if not preload("res://talents.gd").valid(obj): return fail("Invalid talent save.")
 	if obj.has("card_version") and not obj.has("talent_version"):
 		if not FileAccess.file_exists(path+".v09.bak") and DirAccess.copy_absolute(path,path+".v09.bak")!=OK:

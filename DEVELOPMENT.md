@@ -163,3 +163,11 @@ Run the same three tests above. The field scenario also assigns a pick by clicki
 Run `godot --headless --script test_dominions.gd --quit-after 80` alongside the three previous scenarios. Expect three new PASS lines, 22 in total. Check both cameras at the gate and in all rooms on desktop.
 
 The additive counters dew_marks, dew_wins and vesper_wins default to zero. Only marked Glasswind population members contribute to the hunt through credited kills. A saved threshold restores the Regent on startup. Castle rooms temporarily use the Choir arena coordinates and combat target list. Always call leave on retreat or defeat to restore the original enemies. Castle progress within a run is transient.
+
+## 0.16.0 Lantern Road
+
+Run `godot --headless --script test_lanterns.gd --quit-after 100` in addition to the four previous suites. Expect 25 PASS lines overall. The new scenario uses user://lantern-test.json. Check the full escort route visually and review both story choices in the book.
+
+The six lantern_ counters in lanterns.gd default to zero. Step 0 is the offer, 1–5 are story chapters and 6–8 rotate. Path stores the last reached waypoint. Choice 1 supports Mira, 2 supports Jun. Sales count completed Sunstead core sales. Target snapshots the next required victory and runs counts repeatable turn-ins. Existing assignments stay separate.
+
+NPC departure windows in world hours are Mira 06–20, Kite 05–23, Jun 07–21 and Pip 08–22. In-progress trips finish before rest. A colleague ahead in completed jobs reduces work time per stop. The world regression advances the in-game clock over the original 720 seconds of simulation.

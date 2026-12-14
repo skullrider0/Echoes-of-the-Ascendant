@@ -1,14 +1,12 @@
 # Proposed milestones
 
-[0.13.0](CHANGELOG.md) adds field equipment, herds, settlement protection, mine seams and waystone travel. The phases below are plans. The current build is offline and single player.
+[0.16.0](CHANGELOG.md) adds Lantern Road and companion routines. The game is still offline and single player.
 
-## Next • More quests and improved AI
+## Completed • First quest and AI expansion
 
-- Author linked quests across Bellflower, the mine and outer settlements. Include dialogue choices, gathering and trade objectives, escort work and repeatable contracts with distinct rewards.
-- Give NPCs daily schedules, more reliable routes, memories of completed favors and reasons to work together. Improve combat movement, group awareness and retreat behavior.
-- Verify that two different quest outcomes persist after reloading, companions return from distant jobs and independently progressing NPCs can finish a job without blocking the player.
+Lantern Road covers escort checkpoints, a lasting supply decision, a local sale, two boss targets and rotating jobs. NPCs rest between shifts, share job benefits, remember the shipment and respond to combat warnings. Keep testing route clearance as towns expand.
 
-## Then • Unraid co-op for 4–8 players
+## Next • Unraid co-op for 4–8 players
 
 1. Build a headless Godot server with a persistent world directory, backups, clean shutdown and an Unraid container template. Keep single-player saves separate and test restore before migration.
 2. Have the server schedule and broadcast timed settlement invasions. Synchronize the targeted settlement, invaders, expiry and safe-zone restoration for joining clients. Give each player a stable identity. The server validates movement, combat, quest credit, crafting, purchases and loot. Keep cosmetic selections and equipment synchronized when players join late or reconnect.

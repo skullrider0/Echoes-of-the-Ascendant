@@ -57,9 +57,10 @@ func _draw():
 	for i in 3200:
 		var v=Vector2(rng.randf_range(311,1226),rng.randf_range(202,670))
 		draw_line(v,v+Vector2(rng.randf_range(1,5),.3),Color("60361217"),1.3)
-	ink(341,247,d.adventurer_name if page==0 else TABS[page],31)
+	ink(341,247,d.adventurer_name if page==0 else ("Lantern Road" if page==6 else TABS[page]),31)
 	line([339,263],[1209,263],"917244",1)
 	match page:
+		6: g.story.page(self)
 		0:
 			ink(345,304,"Registered adventurer     ·     "+office)
 			ink(345,345,"%d public contracts     ·     %d guild members     ·     %d skill points"%[d.contracts,g.towns.members(),card.points()])
@@ -88,5 +89,6 @@ func _draw():
 		5:
 			for i in 6: row(i,["Foes slain","Gathering","Hunting","Smithing","Cooking","Farm harvests"][i],str(d[["kills","gather","hunt","smith","cook","farming"][i]]))
 	var note=card.message if card.message else (card.summary() if d.assignment else ("Choose a quest at the counter." if card.at_counter() else "Enter a public hall to accept quests."))
+	if page==6: note=card.message if card.message else "This story runs alongside your regular contract."
 	if card.dropping: note="Return this quest without payment?"
 	ink(343,636,note,18,INK,552 if d.assignment else 860)

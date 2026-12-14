@@ -15,6 +15,8 @@ func _draw():
 	draw_arc(C,95,0,TAU,96,Color("efdb9b"),1.5,true)
 	draw_arc(C,74,0,TAU,96,Color("ffffff25"),1.,true)
 	if not g.choir.wave:
+		if g.data.lantern_step==1:
+			draw_arc(point(g.story.courier.position),6,0,TAU,20,Color("80ffd5"),3.)
 		for desk in g.card.desks:
 			if desk.a.position.distance_to(g.hero.position)<36:
 				var center=point(desk.a.position)

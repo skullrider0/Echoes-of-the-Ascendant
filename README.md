@@ -1,5 +1,17 @@
-# Echoes of the Ascendant • 0.15.0
+# Echoes of the Ascendant • 0.16.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
+
+## 0.16.0 • Lantern Road
+
+Enter Bellflower’s public Adventurers’ Guild, speak to the registrar and click **Lantern Road** below your rank seal. Begin the story there. **K → Lantern Road** shows progress anywhere. You can keep your normal contract. Use the story page at a registrar to report each completed chapter for gold and public contract credit.
+
+1. Meet Nell south of the hall. Follow her mint minimap ring east to the mine. Stay within nine metres. She waits if separated and resumes from the last checkpoint on reload.
+2. Deliver two iron ore and three herbs. Choose Mira’s tools for two ingots and faster smith jobs, or Jun’s clinic for three flasks and six extra HP per field heal. The choice persists.
+3. Sell two monster cores at Sunstead’s exchange, then report at the Sunstead branch.
+4. Defeat the Glasswind Regent and report at any guild.
+5. Defeat Count Vesper and report again. Both hunts require a new victory after their chapters begin.
+
+The story then cycles through another Regent hunt, two forest soups and three ingots. Each turn-in pays different supplies. **N** shows shifts and job support. Resting adventurers remain available for meetings, and active companions pause independent work.
 
 ## 0.15.0 • Monster territories
 

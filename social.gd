@@ -79,6 +79,8 @@ func proof(site):
 			g.say("Found "+ITEMS[i]+" for "+NAMES[i]+"! Bring 1 ore and 1 core.")
 
 func talk(i):
+	if i==0 and g.data.lantern_choice==1: g.say("Mira   “That first batch kept the mine open. I still use your iron.”")
+	if i==2 and g.data.lantern_choice==2: g.say("Jun   “Your shipment saved three miners. I kept a remedy for you.”")
 	jobs[i].pause=maxf(jobs[i].pause,8.)
 	match val(i,"friend"):
 		0:
@@ -176,6 +178,20 @@ func route(pos,dest,returning):
 		if abs(pos.x)<15: return Vector3(16*sign(dest.x),0,lane)
 	return dest
 
+# A completed patrol clears a caravan route. Trade and crafting supply each other.
+func assistance(i):
+	var partner=[3,2,0,1][i]
+	return NAMES[partner] if val(partner,"quests")>val(i,"quests") else ""
+
+func work_time(i):
+	var tools=.65 if i==0 and g.data.lantern_choice==1 else 0.
+	var help=.45 if assistance(i)!="" else 0.
+	return maxf(.8,2.4-.35*val(i,"a")-tools-help)
+
+func resting(i):
+	var hour=g.data.hour
+	return val(i,"stage")==0 and g.folk[i].a.position.distance_to(g.folk[i].home)<1. and (hour<[6,5,7,8][i] or hour>=[20,23,21,22][i])
+
 func target(i,dt):
 	var f=g.folk[i]
 	var j=jobs[i]
@@ -194,6 +210,7 @@ func target(i,dt):
 	if j.pause>0:
 		j.pause-=dt
 		return pos
+	if resting(i): return f.home
 	var stage=val(i,"stage")
 	var dest=destination(i) if stage!=2 else f.home
 	if stage==1:
@@ -205,7 +222,7 @@ func target(i,dt):
 		var step=val(i,"practice")
 		var waypoint=destination(i)+[Vector3(4,0,2),Vector3(-7,0,2),Vector3.ZERO][mini(step,2)]
 		if pos.distance_to(waypoint)>.55: return waypoint
-		if j.wait>maxf(1.,2.4-.35*val(i,"a")):
+		if j.wait>work_time(i):
 			j.wait=0.
 			put(i,"practice",step+1)
 		if val(i,"practice")>=3:
@@ -223,8 +240,10 @@ func target(i,dt):
 func activity(i):
 	if active(i): return "In party"
 	if jobs[i].meet: return "Meeting"
+	if resting(i): return "Off duty"
 	if jobs[i].pause>0: return "On break"
-	return ["Outbound","Working","Returning"][val(i,"stage")]
+	var status=["Outbound","Working","Returning"][val(i,"stage")]
+	return status+" + "+assistance(i) if assistance(i) else status
 
 func summary():
 	var rows=["GUILD & FRIENDSHIPS     /     N close     •     1–4 choose companion     •     0 solo",""]

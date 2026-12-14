@@ -10,6 +10,7 @@ var branch=preload("res://branch.gd").new()
 var menu_ui=preload("res://interface.gd").new()
 var mine=preload("res://ironvale.gd").new()
 var folk=[]
+var story=preload("res://lanterns.gd").new()
 var mobs=[]
 var domains=preload("res://dominions.gd").new()
 var roads=preload("res://roads.gd").new()
@@ -315,6 +316,7 @@ func _ready():
 	journal.add_theme_font_size_override("font_size",18)
 	branch.build(self)
 	card.build(self)
+	story.build(self)
 	mirror.build(self)
 	add_child(talents)
 	talents.build(self)
@@ -718,7 +720,7 @@ func tick_folk(f,dt):
 	if joined and f.id==2:
 		social.support-=dt
 		if social.support<=0 and hp<=75 and a.position.distance_to(hero.position)<7:
-			hp=minf(100,hp+12+social.perk(2,"b")*5)
+			hp=minf(100,hp+12+social.perk(2,"b")*5+6*int(data.lantern_choice==2))
 			social.support=14.
 			ring(a.position,2.,"80ffaf")
 			say("Jun   /   Field medicine")
@@ -737,12 +739,25 @@ func tick_folk(f,dt):
 					f.pending=prey
 					a.rotation.y=atan2(a.position.x-prey.a.position.x,a.position.z-prey.a.position.z)
 				dest=a.position
+	if joined:
+		var hazard=domains.warning if domains.castle else (choir.warning if choir.wave else domains.seal)
+		if hazard.is_visible_in_tree() and a.position.distance_to(hazard.global_position)<5.:
+			var away=a.position-hazard.global_position
+			away.y=0
+			if away.length()<.1: away=Vector3.RIGHT
+			dest=hazard.global_position+away.normalized()*5.6
+			dest.y=0
+			f.pending=null
+		elif hp<25 and f.id in [1,3] and prey!=null and a.position.distance_to(hero.position)>3:
+			dest=hero.position+hero.basis.x
+			f.pending=null
+		if choir.wave: dest=choir.CENTER+(dest-choir.CENTER).limit_length(13.7)
 	f.label.text=f.title+("   ◆" if joined else "")
 	if a.position.distance_to(hero.position)<2.2 and prey==null:
 		var v=hero.position-a.position
 		a.rotation.y=atan2(-v.x,-v.z)
 		if not joined and social.jobs[f.id].pause>0: dest=a.position
-	walk(a,dest-a.position,6.2 if joined else 3.3+.34*social.val(f.id,"a"),dt)
+	walk(a,dest-a.position,6.2 if joined else 4.4+.34*social.val(f.id,"a"),dt)
 
 	a.pose(dt,dest.distance_to(a.position)>.1,0.,0,(1.-f.cool)/.46 if f.cool>.54 else -1.)
 
@@ -821,8 +836,8 @@ func time_of_day(dt):
 	var old_hour=int(data.hour)
 	data.hour=fmod(data.hour+dt/estates.HOUR,24.)
 	if old_hour!=int(data.hour):
-		if int(data.hour)==18: say("[Vale]   Lantern hour. Jun is heading back to the infirmary.")
-		if int(data.hour)==6: say("[Vale]   Dawn broke. Jun is gathering by the road.")
+		if int(data.hour)==18: say("[Vale]   Lantern hour. Check the roster for returning adventurers.")
+		if int(data.hour)==6: say("[Vale]   Dawn broke. Mira’s shift begins.")
 	var light=clampf(.5+.88*cos((data.hour-12)*PI/12.),0.,1.)
 	if choir.wave: light=.07
 	daylight.light_energy=.22+.85*light
@@ -899,6 +914,7 @@ func _process(dt):
 	hand.visible=not hero.visible
 	animate_player(dt,dir,roll)
 	belt.animate(dt)
+	story.tick(dt)
 	domains.field_tick(dt)
 	if choir.wave: choir.tick(dt)
 	else:
@@ -1164,9 +1180,11 @@ func test_world():
 		f.a.position=f.home
 		social.jobs[f.id].pause=0.
 	for step in 7200:
+		data.hour=fmod(data.hour+.1/estates.HOUR,24.)
 		for f in folk: tick_folk(f,.1)
 		for enemy in mobs: tick_enemy(enemy,.1)
 	for i in 4:
+		if social.val(i,"quests")<2: print("Unfinished job ",i," ",social.activity(i)," ",folk[i].a.position," ",data.hour)
 		assert(social.val(i,"quests")>=2 and social.level(i)>=3)
 		assert(social.val(i,"a")>=1 and social.val(i,"b")>=1)
 	social.request_meeting(2)

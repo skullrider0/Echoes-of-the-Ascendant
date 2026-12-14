@@ -96,6 +96,7 @@ func handle(k):
 	if k in [KEY_ESCAPE,KEY_K,KEY_E]:
 		close()
 		return
+	if book.page==6: return
 	message=""
 	if dropping:
 		if k in [KEY_ENTER,KEY_KP_ENTER]:
