@@ -91,6 +91,20 @@ func run():
 	ui.key(KEY_ESCAPE)
 	await process_frame
 	await process_frame
+	assert(g.belt.ITEMS.all(func(k): return g.belt.find_slot(k)==-1))
+	ui.key(KEY_I)
+	await process_frame
+	await process_frame
+	input_button(MOUSE_BUTTON_LEFT,396,675)
+	await process_frame
+	await process_frame
+	input_button(MOUSE_BUTTON_LEFT,410,160)
+	assert(g.belt.item(1)=="pick")
+	ui.key(KEY_ESCAPE)
+	g.belt.assign(0,"sword")
+	ui.key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
 	input_button(MOUSE_BUTTON_LEFT,396,675)
 	assert(g.belt.slot==1 and g.mine.hand_pick.visible)
 	ui.key(KEY_1)
@@ -104,16 +118,34 @@ func run():
 	g.cd=0.
 	g.hp=41
 	g.data.bread=1
+	g.belt.assign(3,"bread")
 	ui.key(KEY_4)
 	input_button(MOUSE_BUTTON_LEFT)
 	assert(g.hp==71 and g.data.bread==0)
 	input_button(MOUSE_BUTTON_WHEEL_UP)
 	assert(g.belt.slot==1)
 	g.data.sickle=1
+	g.belt.assign(2,"sickle")
 	ui.key(KEY_3)
 	assert(g.belt.slot==2 and g.belt.tools[3].visible)
 	ui.key(KEY_V)
 	g.belt.animate(.31)
 	assert(g.belt.tools[1].visible)
 	print("PASS clickable hotbar, mouse wheel, sword draw, meals and tool visibility")
+	for k in ["ore","ingot"]:
+		g.data[k]=5
+		g.belt.assign(8,k)
+		ui.key(KEY_9)
+		ui.key(KEY_X)
+		assert(g.data[k]==4)
+		g.belt.toss(true)
+		assert(g.data[k]==0)
+		var restored={}
+		assert(g.ledger.load_into(path,restored) and restored[k]==5 and restored.quick_8==g.data.quick_8)
+		ui.key(KEY_E)
+		ui.key(KEY_E)
+		assert(g.data[k]==5 and g.belt.drops.is_empty())
+		g.belt.assign(8,"")
+		assert(g.belt.active()=="")
+	print("PASS editable slots, ore and ingot toss, pickup and save recovery")
 	quit()

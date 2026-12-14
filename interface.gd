@@ -1,14 +1,16 @@
 extends "res://icons.gd"
 
 var g
+var pack=false
+var edit_slot=0
 var guide=-1
 var toast=0.
 var actions=[]
 var focus=""
 const LESSONS=[
 	["Welcome to Bellflower","Move with WASD. Hold Shift to sprint. Move the mouse to turn.","V switches camera. Esc opens the menu. F1 replays this guide.","Walk up the road toward Mira, the red-haired smith. Press E to talk."],
-	["The missing bell","Mine two blue seams inside Copperlight Mine. Hunt slimes north of the village.","Chain three clicks, roll with Space, and use Q to pulse. H heals.","Bring two cores and two sky ores to Mira to unlock Bellsmith."],
-	["Your first expedition","Tab opens the map. Look east for Copperlight Mine and west for Fernwood.","Enter with E. Use slot 2 and strike blue or amber stone three times.","R exits the mine. Coal and salt also come from mine walls."],
+	["The missing bell","Mine two blue seams inside Copperlight Mine. Hunt slimes north of the village.","I assigns your sword. Chain three clicks, roll with Space, and use Q to pulse. H heals.","Bring two cores and two sky ores to Mira to unlock Bellsmith."],
+	["Your first expedition","Tab opens the map. Look east for Copperlight Mine and west for Fernwood.","Enter with E. Assign a pick with I and strike blue or amber stone three times.","R exits the mine. Coal and salt also come from mine walls."],
 	["A place in the guild","Enter the blue diamond hall beside the village road with E.","Walk to the clerk and press E. Select a quest. Return to any branch for payment.","K shows your rank. T opens skills. Befriend companions with F."]]
 
 func tutorial():
@@ -32,6 +34,7 @@ func screen():
 	if g.towns.opened(): return "broker"
 	if g.atlas.visible: return "map"
 	if g.journal.get_parent().visible: return "roster" if g.roster else "journal"
+	if pack: return "pack"
 	if g.paused: return "pause"
 	return ""
 
@@ -107,6 +110,7 @@ func _draw():
 			button(232,467,135,46,"Skip",KEY_ESCAPE)
 			if guide: button(690,467,145,46,"Previous",KEY_LEFT)
 			button(848,467,196,46,"Begin" if guide==3 else "Continue",KEY_ENTER,true)
+		"pack": pack_panel()
 		"pause":
 			plate(0,0,1280,720,"050f1abc")
 			plate(358,68,564,580,"102237fa")
@@ -115,6 +119,7 @@ func _draw():
 			var keys=[KEY_C,KEY_K,KEY_T,KEY_B,KEY_J,KEY_N,KEY_TAB,KEY_P,KEY_L,KEY_F1,KEY_M,KEY_ESCAPE]
 			for i in list.size():
 				button(389+i%2*256,157+int(i/2.)*75,243,59,list[i],menu_link.bind(keys[i]) if i!=11 else KEY_ESCAPE,i==11)
+			button(389,607,500,34,"Inventory   /   Edit hotbar     I",KEY_I)
 			hotbar(true)
 		"mirror": atelier()
 		"guild": guild()
@@ -407,6 +412,9 @@ func journal_page():
 		text_at(104,641,lines[-1],16,SEA,1060)
 
 func equip_slot(i):
+	if pack:
+		edit_slot=i
+		return
 	key(KEY_ESCAPE)
 	g.belt.select(i)
 
@@ -416,26 +424,57 @@ func hotbar(clickable):
 	plate(304,y-6,672,71,"0b1629f0")
 	for i in 10:
 		var x=313+i*66
-		var on=belt.slot==i
-		var item=belt.ITEMS[i]
-		var count=g.data[item] if i>=3 else 1
-		var locked=i==2 and not g.data.sickle
+		var on=(edit_slot if pack else belt.slot)==i
+		var item=belt.item(i)
+		var count=belt.count(item)
+
 		plate(x,y,60,59,"306065" if on else "1d3146",6)
-		icon("flask" if i==8 else ("prism" if i==9 else item),x+30,y+31,36)
-		if not count or locked: plate(x,y,60,59,"081329ad",6)
-		var cd=g.heal_cd if i==8 else (g.trades.meal_cd if i>=3 and i<=7 else 0.)
+		if item: pack_icon(item,x+30,y+31)
+		else: text_at(x,y+38,"+",22,SEA,60,true)
+		if item and not count: plate(x,y,60,59,"081329ad",6)
+		var cd=g.heal_cd if item=="flasks" else (g.trades.meal_cd if item in g.trades.MEALS else 0.)
 		if cd>0:
 			plate(x,y,60,59,"091626aa",6)
 			text_at(x,y+36,str(ceili(cd)),19,GOLD,60,true)
 		if on: draw_rect(Rect2(x,y,60,59),Color(GOLD),false,2.)
 		text_at(x+5,y+15,str((i+1)%10),13,GOLD)
-		if i>=3: text_at(x+29,y+54,str(count),13,WHITE,29,true)
-		if locked: text_at(x+6,y+54,"Craft",11,GOLD)
+		if belt.portable(item): text_at(x+2,y+55,str(count),12,WHITE,56,true)
+
 		if clickable: button(x,y,60,59,"",equip_slot.bind(i))
 	if clickable: return
-	var name_text=belt.LABELS[belt.slot]
-	if belt.slot==1 and not g.data.pick: name_text="Loaner pick"
+	var name_text=belt.title(belt.active())
 	if belt.timer>0: name_text="Drawing   ·   %.1fs"%belt.timer
 	plate(490,y-43,300,34)
 	text_at(494,y-20,name_text,16,GOLD,292,true)
 	if belt.timer>0: plate(490,y-11,maxf(1,300*(1.-belt.timer/belt.duration)),3,SEA)
+
+func pack_icon(k,x,y):
+	if k=="gold":
+		draw_circle(Vector2(x,y),12,Color(GOLD))
+		draw_circle(Vector2(x,y),8,Color("b77930"))
+	elif k.begins_with("seed_"):
+		icon(k.trim_prefix("seed_"),x,y,25)
+		text_at(x-17,y+19,"Seed",11,GOLD,34,true)
+	else: icon({"flasks":"flask","teleport_stones":"prism"}.get(k,k),x,y,36)
+
+func pack_panel():
+	var b=g.belt
+	plate(0,0,1280,720,"050f1ac9")
+	plate(93,32,1094,603,"102237fc")
+	text_at(122,80,"INVENTORY    /    Slot %d     •     %s"%[(edit_slot+1)%10,b.title(b.item(edit_slot))],23,GOLD)
+	button(861,50,144,43,"Clear slot",b.assign.bind(edit_slot,""))
+	button(1017,50,142,43,"Done",KEY_ESCAPE,true)
+	text_at(122,118,"Choose a slot below, then click an item. The same stack can appear in multiple slots.",17,SEA)
+	var j=0
+	for k in b.ITEMS:
+		if b.count(k)<=0: continue
+		var x=120+j%4*262
+		var y=140+int(j/4.)*49
+		plate(x,y,253,47,"365a60" if b.item(edit_slot)==k else "20344a")
+		pack_icon(k,x+24,y+23)
+		text_at(x+49,y+29,b.title(k),15,WHITE,148)
+		if b.portable(k): text_at(x+188,y+29,str(b.count(k)),14,GOLD,63,true)
+		button(x,y,253,47,"",b.assign.bind(edit_slot,k))
+		j+=1
+	text_at(122,606,"X   Toss one       Shift + X   Toss stack       E   Pick up       Tools and permanent gear stay with you.",16,SEA)
+	hotbar(true)

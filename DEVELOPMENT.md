@@ -139,7 +139,7 @@ The two test commands above remain current. The interface suite covers the Raven
 
 ## 0.13.0 field systems
 
-Run the two previous checks and this third scenario. Expect four additional PASS lines and no errors.
+Run the two previous checks and this third scenario. Expect five additional PASS lines and no errors.
 
 ```sh
 godot --headless --script test_field.gd --quit-after 100
@@ -151,3 +151,9 @@ The scenario recreates user://field-test.json. It covers hostile placement, inva
 - roads.gd handles all overworld travel. Use roads.travel for new menu paths. Keep choir.warp for interior transfers, respawns and approved travel. Save defaults add teleport_stones and the four-bit town_links mask. Existing discoveries, deeds and halls also grant destination access.
 - roads.start_invasion(zone, seconds) is a local simulation hook. Zone 0 is Bellflower, 1–4 follow district order and 5–12 follow clockwise waystone order. Only one event may run at a time. The game has no network scheduler. End or expire events before unloading a world. Raid state resets on restart.
 - ironvale.gd assigns minerals to mine walls. Keep mineral keys out of wild patch tables. herd.gd coordinates each group's route, spacing and alarm. Individual animals retain health, movement and respawn state.
+
+## 0.14.0 inventory
+
+Keep belt.gd ITEMS append-only. quick_0 through quick_9 store one-based item IDs with zero for empty. Older saves default to empty slots. Live drops debit inventory once. Save a snapshot that credits outstanding bags without changing live counts. Reload reconstructs the pack without spawning bags. Replace this local recovery rule with authoritative shared ownership before enabling network transfers.
+
+Run the same three tests above. The field scenario also assigns a pick by clicking, checks ore and ingot stacks, reloads the saved totals and recovers both bags. On desktop check the full inventory, item art and throw arc in both camera modes.

@@ -70,7 +70,11 @@ func visit(enter):
 	if enter: g.belt.saved=g.belt.slot
 	inside=enter
 	g.choir.warp(CENTER+Vector3.BACK*16 if enter else GATE+Vector3.BACK*3)
-	g.belt.select(1 if enter else g.belt.saved,true)
+	var pick_slot=g.belt.find_slot("pick")
+	if enter and pick_slot<0:
+		g.say("Press I to assign your pickaxe to any slot.")
+		return
+	g.belt.select(pick_slot if enter else g.belt.saved,true)
 	g.say("Blue  Sky ore    •    Amber  Iron    •    Dark  Coal    •    White  Salt" if enter and not g.data.pick else ("Miner’s pick equipped" if enter else "Copperlight foothills"))
 
 func clamp_p(p):

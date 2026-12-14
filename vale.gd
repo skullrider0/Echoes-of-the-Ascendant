@@ -139,7 +139,7 @@ func animate_player(dt,dir,roll):
 	var dip=sin(PI*roll)
 	hand.position=Vector3(.32+.31*x-.23*swing.y,-.29+.16*x+.08*swing.y-.55*dip,-.57-.16*swing.y)
 	hand.rotation=Vector3(-.99+(.52*x if combo==2 else .13*x),-.86*x,.09-.46*x)
-	if belt.slot==0 and belt.timer<=0: slash_trail(dt,u)
+	if belt.active()=="sword" and belt.timer<=0: slash_trail(dt,u)
 	else: ribbon.mesh.clear_surfaces()
 	if u>=.46 and not impact:
 		impact=true
@@ -207,6 +207,7 @@ func _ready():
 	if "--test" in OS.get_cmdline_user_args():
 		savepath="user://test.json"
 		data.merge(ledger.EXTRA)
+		for i in 10: data["quick_%d"%i]=0
 	else: ledger.load_into(savepath,data)
 	data.merge(card.BASE)
 	trades.defaults(data)
@@ -340,7 +341,7 @@ func say(s):
 func save():
 	data.kite=folk[1].xp
 	data.pip=folk[3].xp
-	if not ledger.blocked and not ledger.write(savepath,data): say(ledger.message)
+	if not ledger.blocked and not ledger.write(savepath,belt.snapshot()): say(ledger.message)
 	autosave=0.
 
 func _notification(what):
@@ -349,6 +350,7 @@ func _notification(what):
 		save()
 
 func interact():
+	if belt.pickup(): return
 	if branch.id>=0:
 		if hero.position.z>4: branch.leave()
 		elif hero.position.distance_to(branch.HALL+Vector3.FORWARD*3)<3.11: card.open(branch.id)
@@ -476,12 +478,22 @@ func _input(e):
 				tone(660)
 				save()
 			return
+		if e.keycode==KEY_I:
+			menu_ui.pack=not menu_ui.pack
+			menu_ui.edit_slot=belt.slot
+			paused=menu_ui.pack
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
+			return
 		if e.keycode==KEY_ESCAPE:
+			menu_ui.pack=false
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
 		if KEY_0<=e.keycode and e.keycode<=KEY_9:
 			belt.select(posmod(e.keycode-KEY_1,10))
+			return
+		if e.keycode==KEY_X:
+			belt.toss(e.shift_pressed)
 			return
 		if e.keycode==KEY_T:
 			talents.show()
@@ -572,7 +584,7 @@ func _input(e):
 			dodge=direction()
 			if dodge==Vector3.ZERO: dodge=-hero.basis.z
 			roll_yaw=atan2(-dodge.x,-dodge.z)
-		if e.keycode==KEY_Q and belt.slot==0 and belt.timer<=0 and burst<=0 and cd<=0 and dash<=1.1-ROLL:
+		if e.keycode==KEY_Q and belt.active()=="sword" and belt.timer<=0 and burst<=0 and cd<=0 and dash<=1.1-ROLL:
 			begin_cut(true)
 	if paused or journal.get_parent().visible or atlas.visible or trades.opened() or estates.opened() or towns.opened() or card.opened() or mirror.opened(): return
 	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
@@ -583,7 +595,7 @@ func _input(e):
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
 	if branch.id<0 and not cabin.inside() and e is InputEventMouseButton and e.pressed and e.button_index==1 and dash<=1.1-ROLL:
 		if cd<=0: belt.use()
-		elif cd<.24 and belt.slot<2: buffered=true
+		elif cd<.24 and belt.active() in ["pick","sword"]: buffered=true
 
 func direction():
 	return Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),0,int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized().rotated(U,yaw)
@@ -605,10 +617,10 @@ func ring(pos,r,c):
 
 func strike(skill):
 	if belt.timer>0: return
-	if mine.inside and belt.slot==1:
+	if mine.inside and belt.active()=="pick":
 		mine.mine()
 		return
-	if belt.slot!=0 or mine.inside or roads.safe(hero.position): return
+	if belt.active()!="sword" or mine.inside or roads.safe(hero.position): return
 	var radius=5 if skill else 3
 	if skill: ring(hero.position,radius,"ffe883")
 	tone(330 if skill else 155)
@@ -918,6 +930,9 @@ func _process(dt):
 		check_game()
 
 func check_game():
+	belt.assign(0,"sword")
+	belt.assign(6,"pick")
+	belt.timer=0.
 	var e=InputEventKey.new()
 	e.keycode=KEY_V
 	e.pressed=true

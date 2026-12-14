@@ -155,7 +155,7 @@ func mineral(key):
 	return key in ["iron","coal","salt","ore"]
 
 func amount(key):
-	return 1+((d.pick+d.prospecting) if mineral(key) else (d.sickle if g.belt.slot==2 else 0))+int(bonus(5))+int(rank("gather")>=4)
+	return 1+((d.pick+d.prospecting) if mineral(key) else (d.sickle if g.belt.active()=="sickle" else 0))+int(bonus(5))+int(rank("gather")>=4)
 
 func harvest(key):
 	var n=amount(key)

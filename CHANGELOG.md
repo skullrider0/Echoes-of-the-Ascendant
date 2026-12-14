@@ -4,6 +4,12 @@
 
 No pending changes recorded.
 
+## 0.14.0 — 2026-12-14
+
+- Replaced preset slots with ten empty shortcuts. Open I to bind inventory items or clear a slot.
+- Added material icons, one-item and full-stack tosses, labeled bags, pickup and recovery on reload.
+- Updated combat, gathering and mining to follow the selected item in any slot.
+
 ## 0.13.0 — 2026-12-14
 
 - Added a ten-slot hotbar with tool models, cooldowns, inventory counts and a timed sword draw.

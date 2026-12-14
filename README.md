@@ -1,18 +1,19 @@
-# Echoes of the Ascendant • 0.13.0
+# Echoes of the Ascendant • 0.14.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
-## 0.13.0 • Field controls and travel
+## 0.14.0 • Field controls and travel
 
-Use **1–9 and 0**, the **mouse wheel** or **right-click** to select a slot. **Left-click** uses it. To choose with the cursor, open **Esc** and click a slot to resume. Switching tools takes 0.28 seconds. Redrawing Dawn edge takes 0.65 seconds, shown by the gold selection and progress bar. Finish the current swing before switching.
+All ten slots start empty, including when upgrading from 0.13. Press **I** or choose **Inventory** from Esc. Click a slot along the bottom, then click an item to bind it. Repeat for your sword, loaner pick, food, materials or other items. Clear slot removes only the shortcut. Click Done to resume. Assignments save immediately and share live inventory counts.
 
-| Slot | Action |
-| --- | --- |
-| 1 | Dawn edge. Click for a cut or Q for a pulse once drawn |
-| 2 | Pickaxe. The mine equips a loaner until you craft one |
-| 3 | Crafted sickle. Click a nearby wild plant for the extra yield. E still gathers by hand |
-| 4–8 | Berry bread, skewer, forest soup, hunter stew and harvest pie |
-| 9 | Flask. H also works without changing slots |
-| 0 | Teleport stone. Click to open the map. Only a successful off-network departure consumes one |
+| Control | Action |
+|---|---|
+| 1–9, 0 | Select any slot |
+| Wheel or right-click | Cycle through stocked slots |
+| Left-click | Use equipment or consumables, toss a material, or open inventory on an empty slot |
+| X / Shift + X | Toss one / the full stack of a portable item |
+| E near a bag | Collect the nearest dropped stack |
+
+Dawn edge takes 0.65 seconds to draw. Tools take 0.28 seconds. Use Q with the sword drawn. H still heals directly. The teleport stone opens the map. Tools and permanent gear stay with you. Bags are local to your current session and uncollected items return to inventory on reload. There is no network transfer yet.
 
 ### Where to find minerals
 
@@ -59,7 +60,7 @@ The first launch after updating opens the character editor, including for existi
 ### Your first iron
 
 1. Open **Field book → Gather → Iron**, close the book and follow the pink minimap ring east. Approach the timber arch and press **E**.
-2. A loaner pick equips automatically. Walk to a wall, turn toward a gold-flecked rock until the seam prompt appears, then click three times, letting each swing land. Broken sections return after 75 seconds in play. Break two sections and leave with **R**.
+2. Assign a pick in I. Entering the mine selects its slot automatically. Walk to a wall, turn toward a gold-flecked rock until the seam prompt appears, then click three times, letting each swing land. Broken sections return after 75 seconds in play. Break two sections and leave with **R**.
 3. Gather coal from a dark mine seam or turn two wood into charcoal. Go to the smithy beside Mira, press **E** and click the ingot. An ordinary recipe spends ingredients when the timer finishes. Cancel during the timer to keep them. Precision smelting has a separate strike meter.
 4. Two ingots and two wood make the permanent miner’s pick. It breaks a seam in two swings and increases yield. Blue sky ore is a different resource used by Mira.
 
