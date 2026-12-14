@@ -4,6 +4,13 @@
 
 No pending changes recorded.
 
+## 0.5.0 — 2026-12-14
+
+- Added a village smithy and kitchen, seven forge recipes, optional timed smelting, five dishes and four rotating supply orders.
+- Added 54 regrowing patches, 18 roaming animals and four professions. B opens the field book and Tab shows regional resources on the world map.
+- Preserved existing Bellsmith upgrades and guild progress. Version 0.4 saves receive a migration backup before the first write.
+- Headless gameplay and legacy restart checks passed. Live desktop rendering and timing feel remain unverified.
+
 ## 0.4.0 — 2026-12-14
 
 - Expanded the overworld from radius 29 to 102 with eight themed destinations, roads, 16 extra ore veins, 16 regional enemies and linked waystones.

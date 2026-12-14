@@ -23,6 +23,16 @@ func _draw():
 			draw_rect(Rect2(point(h.position)-Vector2(8,9),Vector2(16,18)),Color("775e62"))
 		for r in g.rocks:
 			if r.a.visible and r.a.position.distance_to(g.hero.position)<34: draw_circle(point(r.a.position),3.,Color.CYAN)
+		for obj in g.trades.objects:
+			if obj.a.visible and obj.a.position.distance_to(g.hero.position)<33:
+				var color=Color("ffa83d") if obj.has("station") else Color("dbf793")
+				draw_rect(Rect2(point(obj.a.position)-Vector2(2,2),Vector2(4,4)),color)
+		for a in g.trades.animals:
+			if a.a.visible and a.a.position.distance_to(g.hero.position)<32:
+				draw_circle(point(a.a.position),3.,Color("f4bd94"))
+		if g.trades.track!="":
+			var tracked=g.trades.nearest()
+			if tracked: draw_arc(point(tracked.position),6,0,TAU,20,Color("ff78dd"),3.)
 		for f in g.folk:
 			draw_circle(point(f.a.position),4.,Color("9df5ae"))
 		var goal=g.folk[0].a if g.data.quest<2 else g.choir.gate.a

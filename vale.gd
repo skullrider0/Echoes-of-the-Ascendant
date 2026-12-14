@@ -155,6 +155,7 @@ func panel(x,y,w,h,color):
 	return l
 
 var radar=preload("res://radar.gd").new()
+var trades=preload("res://trades.gd").new()
 var frontier=preload("res://frontier.gd").new()
 var social=preload("res://social.gd").new()
 var atlas=preload("res://atlas.gd").new()
@@ -284,6 +285,7 @@ func _ready():
 	atlas.g=self
 	add_child(atlas)
 	atlas.hide()
+	trades.build(self)
 	journal=panel(200,62,880,596,"fff1cc")
 	journal.get_parent().color=Color("0b1325fc")
 	journal.get_parent().hide()
@@ -310,6 +312,9 @@ func _notification(what):
 
 func interact():
 	if target==null or choir.wave: return
+	if target in trades.objects:
+		trades.use(target)
+		return
 	if target in folk: social.jobs[target.id].pause=maxf(6.,social.jobs[target.id].pause)
 	if target in frontier.shrines:
 		frontier.attune(target)
@@ -322,8 +327,8 @@ func interact():
 		tone(740)
 		target.cool=24.
 		target.a.hide()
-		data.ore+=1
-		say("Gathering   +1 sky ore")
+		trades.harvest("ore")
+		return
 	elif target==folk[0]:
 		if data.quest==0:
 			data.quest=1
@@ -349,6 +354,9 @@ func interact():
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if trades.opened():
+			trades.handle(e.keycode)
+			return
 		if atlas.visible:
 			if e.keycode in [KEY_ESCAPE,KEY_TAB]:
 				atlas.hide()
@@ -383,6 +391,9 @@ func _input(e):
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
+		if e.keycode==KEY_B:
+			trades.open(0)
+			return
 		if e.keycode==KEY_TAB and not choir.wave:
 			atlas.note=""
 			atlas.show()
@@ -438,7 +449,7 @@ func _input(e):
 			roll_yaw=atan2(-dodge.x,-dodge.z)
 		if e.keycode==KEY_Q and burst<=0 and cd<=0 and dash<=1.1-ROLL:
 			begin_cut(true)
-	if paused or journal.get_parent().visible or atlas.visible: return
+	if paused or journal.get_parent().visible or atlas.visible or trades.opened(): return
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.003
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
@@ -468,11 +479,15 @@ func strike(skill):
 	var radius=5 if skill else 3
 	if skill: ring(hero.position,radius,"ffe883")
 	tone(330 if skill else 155)
+	var damage=(33 if data.quest==2 else 19)+5*data.blade+7*data.prism
+	damage+=8*int(trades.bonus(2))+12*int(trades.bonus(4))
+	if skill: damage*=2
+	if not choir.wave: trades.hunt(radius,skill,damage)
 	for m in (choir.foes if choir.wave else mobs):
 		var v=m.a.position-hero.position
 		if m.a.visible and v.length()<radius and (skill or v.normalized().dot(-hero.basis.z)>.12):
 			m.marked=true
-			hit(m,((33 if data.quest==2 else 19)+5*data.blade)*(2 if skill else 1),null)
+			hit(m,damage,null)
 
 func hit(m,dmg,who):
 	m.hp-=dmg
@@ -596,7 +611,7 @@ func tick_enemy(m,dt):
 
 func hurt(amount):
 	if .69<=dash and dash<=1.04: return
-	hp-=maxi(1,amount-2*data.coat-social.perk(0,"b"))
+	hp-=maxi(1,amount-2*data.coat-3*data.guard-4*int(trades.bonus(3))-social.perk(0,"b"))
 	tone(97)
 	if hp<=0:
 		if choir.wave: choir.leave()
@@ -622,6 +637,9 @@ func time_of_day(dt):
 	if autosave>=30: save()
 
 func _process(dt):
+	if trades.opened():
+		trades.animate_meter(dt)
+		return
 	if journal.get_parent().visible or atlas.visible: return
 	if paused:
 		hint.text="Paused   /   Esc to resume"
@@ -630,6 +648,7 @@ func _process(dt):
 	t+=dt
 	time_of_day(dt)
 	frontier.tick(dt)
+	trades.tick(dt)
 	radar.queue_redraw()
 	heal_cd-=dt
 	cd-=dt
@@ -637,7 +656,7 @@ func _process(dt):
 	dash-=dt
 	var roll=clamp((1.1-dash)/ROLL,0.,1.) if dash>1.1-ROLL else 0.
 	var dir=dodge if roll>0 else direction()
-	walk(hero,dir,3.6+5.6*sin(PI*roll) if roll>0 else (2.7 if cd>0 else 5.2+.28*social.perk(1,"a")),dt)
+	walk(hero,dir,3.6+5.6*sin(PI*roll) if roll>0 else (2.7 if cd>0 else 5.2+.7*data.boots+.28*social.perk(1,"a")),dt)
 	hero.rotation.y=lerp_angle(yaw,roll_yaw,smoothstep(0.,.15,roll)*(1.-smoothstep(.83,1.,roll)))
 	if choir.wave: hero.position=choir.CENTER+(hero.position-choir.CENTER).limit_length(13.7)
 	else: hero.position=hero.position.limit_length(102)
@@ -668,7 +687,7 @@ func _process(dt):
 		r.a.visible=r.cool<=0
 	target=null
 	var dist=3.1
-	for f in frontier.shrines+rocks+folk:
+	for f in frontier.shrines+rocks+trades.objects+folk:
 		var d=f.a.global_position.distance_to(hero.position)
 		if f.a.visible and d<dist and (not f in folk or target==null or (target in folk and not social.active(f.id))):
 			dist=d
@@ -679,10 +698,10 @@ func _process(dt):
 	if data.won: task="E at the red gate   •   Choir clears  %d"%data.clears
 	if choir.wave: task="Sunken Choir   •   Wave %d / 3    R   Retreat"%choir.wave
 	if choir.wave and choir.warning.visible: task="MOVE   /   Leave the violet circle!"
-	status.text="%02d:%02d    •    J  Forge    •    %dg   /   H  Flask ×%d\nTab  Map    •    N  Roster    •    F  Befriend\n%s    /    %s"%[int(data.hour),int(data.hour*60)%60,data.gold,data.flasks,("Choir" if choir.wave else (frontier.NAMES[frontier.region] if frontier.region>=0 else "Bellflower Vale")),social.NAMES[data.active-1] if data.active else "Solo"]
+	status.text="%02d:%02d    •    B  Trades    •    %dg   /   H  Flask ×%d\nTab  Map    •    N  Roster    •    F  Befriend\n%s    /    %s"%[int(data.hour),int(data.hour*60)%60,data.gold,data.flasks,("Choir" if choir.wave else (frontier.NAMES[frontier.region] if frontier.region>=0 else "Bellflower Vale")),social.NAMES[data.active-1] if data.active else "Solo"]
 	if ledger.blocked: status.text="SAVING DISABLED\n"+ledger.message+"\nCheck vale1.json before playing."
 	hud.text="BELLFLOWER     /     %s     •     HP %d\n%s\nSky ore   %d     /     Cores   %d     /     Kills   %d"%["Bellsmith" if data.quest==2 else "Wanderer",hp,task,data.ore,data.cores,data.kills]
-	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "Tab   Explore     •     N   People     •     G   Party",max(0.,burst)]
+	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "B   Field book    •    J   Gear    •    G   Party",max(0.,burst)]
 	if "--test" in OS.get_cmdline_user_args() and not has_meta("tested"):
 		set_meta("tested",true)
 		check_game()
@@ -751,6 +770,7 @@ func check_game():
 		for m in mobs: tick_enemy(m,.03)
 	test_expansion()
 	test_world()
+	test_trades()
 	print("PASS roll, combo timing, quest, party, camera, combat, save, simulation")
 	get_tree().quit()
 
@@ -911,3 +931,75 @@ func test_world():
 	assert(not migrated.party and migrated.active==0 and migrated.npc1_friend==0 and migrated.bond==9)
 	assert(FileAccess.file_exists(path+".v03.bak"))
 	print("PASS world travel, friendship gates, independent contracts, both branches, meetings, legacy party migration")
+
+func test_trades():
+	var iron_patch=trades.objects.filter(func(obj): return obj.get("key","")=="iron")[0]
+	data.iron=0
+	trades.use(iron_patch)
+	trades.use(iron_patch)
+	assert(data.iron==1 and not iron_patch.a.visible)
+	trades.tick(36.)
+	assert(iron_patch.a.visible)
+	trades.use(iron_patch)
+	data.coal=1
+	data.ingot=0
+	hero.position=Vector3.ZERO
+	trades.craft(1,0)
+	assert(data.iron==2 and data.ingot==0)
+	for i in 5:
+		trades.open(i)
+		assert(trades.book.get_combined_minimum_size().x<=trades.book.size.x)
+		assert(trades.book.get_combined_minimum_size().y<=trades.book.size.y)
+	trades.close()
+	hero.position=trades.stations[0].a.position
+	target=trades.stations[0]
+	interact()
+	assert(trades.page==1)
+	trades.handle(KEY_8)
+	trades.handle(KEY_ESCAPE)
+	assert(data.iron==2 and data.coal==1)
+	trades.handle(KEY_8)
+	trades.animate_meter(.5/1.14)
+	trades.handle(KEY_SPACE)
+	assert(data.iron==0 and data.coal==0 and data.ingot==2)
+	data.wood=4
+	trades.handle(KEY_3)
+	trades.handle(KEY_3)
+	assert(data.pick==1 and data.ingot==0 and data.wood==2 and trades.amount("iron")==2)
+	data.iron=2
+	data.coal=1
+	trades.handle(KEY_8)
+	trades.handle(KEY_SPACE)
+	assert(data.ingot==1)
+	trades.close()
+	var hare=trades.animals.back()
+	hero.position=hare.a.position+Vector3.BACK
+	hero.rotation.y=0
+	data.meat=0
+	strike(false)
+	assert(not hare.a.visible and data.meat==1 and data.hide==1)
+	trades.tick(49.)
+	assert(hare.a.visible and hare.hp==hare.life)
+	hero.position=trades.stations[1].a.position
+	trades.open(2)
+	trades.handle(KEY_2)
+	assert(data.skewer==1 and data.meat==0)
+	trades.handle(KEY_RIGHT)
+	hp=45
+	trades.handle(KEY_2)
+	assert(data.skewer==0 and trades.bonus(2) and hp==65)
+	trades.close()
+	var restored={}
+	assert(ledger.load_into(savepath,restored))
+	assert(restored.pick==1 and restored.remaining>0 and restored.buff==2)
+	trades.tick(200.)
+	assert(not trades.bonus(2))
+	data.ingot=2
+	data.deliveries=0
+	var gold=data.gold
+	trades.order()
+	assert(data.deliveries==1 and data.gold==gold+25 and data.ingot==0)
+	for key in trades.SUPPLIES+trades.GAME:
+		trades.set_track(key)
+		assert(trades.nearest()!=null)
+	print("PASS gathering, regrowth, smithy, timed strikes, hunting, cooking, effects, orders, tracking and save reload")

@@ -32,7 +32,10 @@ func _draw():
 		draw_circle(p,8,col)
 		label(p+Vector2(-61,-16),str(i+1)+"  "+Map.NAMES[i],col,15)
 		label(Vector2(678,140+i*29),"%d    %-4s    %s"%[i+1,Map.DIR[i],Map.NAMES[i]],col)
-		label(Vector2(1008,140+i*29),"Linked" if known else "Explore on foot",col)
+		var resources=PackedStringArray()
+		for k in g.trades.PATCHES[i]:
+			if not resources.has(g.trades.title(k)): resources.append(g.trades.title(k))
+		label(Vector2(895,140+i*29),", ".join(resources)+"   /   "+g.trades.title(g.trades.GAME[i]),col,14)
 	label(C+Vector2(-66,28),"0   Bellflower",GOLD)
 	for i in 4:
 		var f=g.folk[i]
@@ -45,7 +48,7 @@ func _draw():
 	label(Vector2(678,62),"TRAVEL    /    Tab closes",GOLD,23)
 	label(Vector2(678,98),"0   Return to Bellflower     •     1–8   Travel to a linked stone")
 	label(Vector2(678,379),"PEOPLE    /    N opens their skill trees",GOLD,19)
-	label(Vector2(678,591),"White dot   You      •      Mint   NPCs      •      Gold   Linked")
+	label(Vector2(678,591),"Gold   Linked    •    B outside map   Track gathering and hunts")
 	label(Vector2(678,633),note if note!="" else "Press E at each waystone to unlock it.",GOLD)
 
 func travel(i):

@@ -32,7 +32,9 @@ git switch -c feature/kite-memory
 | radar.gd and atlas.gd | Local minimap, regional positions and travel |
 | social.gd | Membership, favor gates, companion choice, job routing and ranks |
 | frontier.gd | Eight destinations, waystones and regional spawns |
-| vale.gd, check_game and test_expansion | Headless progression scenarios |
+| trades.gd | Field book, gathering, animal movement, recipes, meal effects and orders |
+| field_art.gd | Station, supply and wildlife geometry |
+| vale.gd, check_game, test_expansion, test_world and test_trades | Headless progression scenarios |
 
 Extract systems incrementally as they grow. For example, separate save loading and validation before expanding NPC memory. Keep existing behavior covered during each move.
 
@@ -44,7 +46,7 @@ Use Godot 4.7.2 Standard from the repository root.
 godot --headless --quit-after 6 -- --test
 ```
 
-Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all three PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
+Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all four PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
 
 For a manual pass, back up your normal save and move it aside first.
 
@@ -60,7 +62,11 @@ For a manual pass, back up your normal save and move it aside first.
 - Start with no guild members. Confirm E and G cannot recruit. Use F to accept a favor, revisit its stone, deliver materials, then invite. Test a meeting and solo travel. Observe a full job circuit on the map by closing it between checks.
 - Inspect the eight spokes and perimeter roads in both camera modes. Check labels and movement near landmarks. Verify the first town return and linked travel on Tab.
 
+- Check all B pages on a desktop, track each species, test changes to movement near houses, verify the smithy timing marker and kitchen text. Confirm that eating food works in the dungeon. Check both a miss and a perfect smelt.
+
 ## Save compatibility
+
+trade_version 1 adds flat numeric keys via trades.gd defaults. Values are initialized before ledger validation. A social_version save without trade_version gets a .v04.bak backup. Keep the meal IDs stable because buff stores the one-based index and remaining stores whole seconds.
 
 The social_version 1 extension uses numeric npc0 through npc3 fields for Mira, Kite, Jun and Pip. Friendship runs from 0 (unknown) to 4 (invited). The active field is one-based with 0 for solo. The party flag mirrors Kite only for legacy bond logic. Unextended schema-1 saves are backed up to .v03.bak and start solo. The visited bit mask follows clockwise compass order starting at north.
 

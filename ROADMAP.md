@@ -1,11 +1,11 @@
 # Proposed milestones
 
-See [the changelog](CHANGELOG.md) for shipped systems. The 0.4.0 update adds eight regions, independent jobs, friendship and guild recruitment.
+See [the changelog](CHANGELOG.md) for shipped systems. The 0.5.0 update includes four professions, regional resources, hunting, meals and supply orders.
 
 | Target | Focus | Playable acceptance check |
 | --- | --- | --- |
-| 0.4.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
-| 0.5 | Professions | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
+| 0.5.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
+| 0.5.2 | Artisan specializations | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
 | 0.6 | Anime art and combat | Replace articulated primitives with original rigged characters, telegraph attacks and improve first-person animations |
 | 0.7 | Simulated guild life | Adventurers compete for contracts, trade items and remember promises |
 | 0.8 | Deeper settlements | Add interiors and revisit a settlement changed by a decision |
