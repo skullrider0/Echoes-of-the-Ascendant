@@ -1,21 +1,21 @@
 extends RefCounted
 
-const LOTS=["Honeyfield","Orchard Hill","Moonrise Vale"]
-const POS=[Vector3(46,0,18),Vector3(-46,0,18),Vector3(18,0,-46)]
-const PRICE=[35,75,120]
+const LOTS=["Honeyfield","Orchard Hill","Moonrise Vale","Deltabank"]
+const POS=[Vector3(46,0,18),Vector3(-46,0,18),Vector3(18,0,-46),Vector3(-19,0,46)]
+const PRICE=[35,75,120,150]
 const CREWS=["Ren","Tala","Orrin"]
 const RATES=[16,28,48]
 const HOUR=20.0
 const AWAY_LIMIT=480
 const SPEED=[1.,1.6,2.5]
-const PROJECT=["","Cottage","Extra beds","Spring well","Farm shop","Glasshouse"]
-const KEYS=["","house","beds","well","shop","glass"]
-const OFFSET=[Vector3.ZERO,Vector3(-4,0,-3),Vector3(3,0,3),Vector3(7,0,5),Vector3(-5,0,5),Vector3(3,0,-2)]
+const PROJECT=["","Cottage","Extra beds","Spring well","Farm shop","Glasshouse","Guild hall"]
+const KEYS=["","house","beds","well","shop","glass","hall"]
+const OFFSET=[Vector3.ZERO,Vector3(-4,0,-3),Vector3(3,0,3),Vector3(7,0,5),Vector3(-5,0,5),Vector3(3,0,-2),Vector3(0,0,-13)]
 const CROPS=["wheat","berry","herb","cap"]
 const TITLES=["Wheat","Berry","Herb","Mushroom"]
 const TIME=[45,65,75,90]
 const PAY=[3,4,5,6]
-const FIELDS={"owned":1,"house":3,"beds":1,"well":1,"shop":1,"glass":1,"tile":3,"worker":3,"job":5,"seconds":300,"rent":300,"period":59,"duration":300,"labor":1000,"favor":3}
+const FIELDS={"owned":1,"house":3,"beds":1,"well":1,"shop":1,"glass":1,"tile":3,"worker":3,"job":6,"hall":2,"stores":40,"seconds":300,"rent":300,"period":59,"duration":300,"labor":1000,"favor":3}
 var g
 var d
 var art=preload("res://estate_art.gd").new()
@@ -40,7 +40,7 @@ static func defaults(state):
 	if not state.has("farming"): state.farming=0
 	for k in CROPS:
 		if not state.has("seed_"+k): state["seed_"+k]=0
-	for i in 3:
+	for i in 4:
 		for k in FIELDS:
 			if not state.has(key(i,k)): state[key(i,k)]=0
 		for n in 6:
@@ -51,7 +51,7 @@ static func defaults(state):
 static func valid(state):
 	if state.get("estate_version",1) not in [1,2]: return false
 	var busy=[]
-	for i in 3:
+	for i in 4:
 		for k in FIELDS:
 			if state.get(key(i,k),0)>FIELDS[k]: return false
 		var worker=state.get(key(i,"worker"),0)
@@ -59,7 +59,7 @@ static func valid(state):
 		var left=state.get(key(i,"seconds"),0)
 		if (worker>0)!=(job>0) or (worker>0)!=(left>0): return false
 		if worker:
-			if worker in busy or not state.get(key(i,"owned"),0): return false
+			if worker in busy or (job!=6 and not state.get(key(i,"owned"),0)): return false
 			if state.get(key(i,KEYS[job]),0)>=FIELDS[KEYS[job]]: return false
 			busy.append(worker)
 		for n in 6:
@@ -68,7 +68,7 @@ static func valid(state):
 
 static func reserved(pos):
 	for v in POS:
-		if abs(pos.x-v.x)<12 and abs(pos.z-v.z)<12: return true
+		if abs(pos.x-v.x)<16 and pos.z-v.z> -23 and pos.z-v.z<15: return true
 	return false
 
 func val(i,k):
@@ -92,7 +92,7 @@ func build(world):
 	menu.get_parent().color=Color("10192bfc")
 	menu.add_theme_font_size_override("font_size",18)
 	menu.get_parent().hide()
-	for i in 3:
+	for i in 4:
 		var board=art.board(POS[i]+Vector3(0,0,7),LOTS[i])
 		objects.append({"a":board,"lot":i,"bed":-1,"title":LOTS[i]+"   /   Manage land"})
 		g.part(g,POS[i]+Vector3.UP*.016,Vector3(18,.026,17),"9db965")
@@ -102,7 +102,7 @@ func build(world):
 				art.timber(g,POS[i]+Vector3(x,0,8.1),.93)
 				if j<5:
 					g.part(g,POS[i]+Vector3(x+s*.68,.58,8.1),Vector3(1.41,.13,.12),"a15e3b")
-		workers.append(art.builder(i))
+		if i<3: workers.append(art.builder(i))
 		plots.append({"house":null,"beds":[],"site":null,"sign":null,"facilities":[]})
 		for n in 6:
 			var bed=art.bed(POS[i]+Vector3(1.5+(n%2)*3,0,-2+int(n/2.)*2.75))
@@ -121,6 +121,7 @@ func refresh_land(i):
 		p.house=null
 	if val(i,"house"):
 		p.house=art.cottage(POS[i]+OFFSET[1],val(i,"house"),val(i,"tile"))
+		g.towns.style(p.house,i)
 		g.walls.append(p.house)
 		var v=g.hero.position-p.house.position
 		if abs(v.x)<3 and abs(v.z)<3.5: g.hero.position=POS[i]+Vector3.BACK*5
@@ -188,11 +189,14 @@ func use(obj):
 	g.save()
 
 func busy(w):
-	for i in 3:
+	for i in 4:
 		if val(i,"worker")==w+1: return i
 	return -1
 
 func price(i,j,_w):
+	if j==6:
+		var tier=val(i,"hall")+1
+		return [(65+10*i)*tier,5*tier,2*tier,95*tier]
 	var rank=val(i,"house")+1 if j==1 else 1
 	return [[PRICE[i],0,0,0],[32*rank,3*rank,rank-1,50*rank],[20,3,0,35],[35,2,1,55],[45,4,1,65],[65,5,2,90]][j].duplicate()
 
@@ -223,7 +227,9 @@ func resume_away(now):
 func purchase(i,j,w):
 	if j==0 and val(i,"owned"): return "Already owned."
 	if j>0:
-		if not val(i,"owned"): return "Purchase the deed first."
+		if j==6:
+			if g.towns.members()<=val(i,"hall"): return "Recruit %d guild members first."%(val(i,"hall")+1)
+		elif not val(i,"owned"): return "Purchase the deed first."
 		if val(i,"job"): return "This plot already has a project in progress."
 		if val(i,KEYS[j])>=FIELDS[KEYS[j]]: return "Already completed."
 		if j==5 and not val(i,"beds"): return "Expand the beds before adding glass."
@@ -270,13 +276,14 @@ func finish(i):
 		for n in count(i):
 			if val(i,"crop"+str(n)): put(i,"wet"+str(n),1)
 	refresh_land(i)
+	if j==6: g.towns.rebuild(i)
 	g.say(LOTS[i]+"   /   "+PROJECT[j]+" completed!")
 	g.tone(790)
 	g.save()
 
 func tick(dt):
 	elapsed+=dt
-	for i in 3:
+	for i in 4:
 		var worker=val(i,"worker")
 		if worker:
 			var a=workers[worker-1]
@@ -285,8 +292,8 @@ func tick(dt):
 			plots[i].sign.text="%s   /   %s   %ds"%[CREWS[worker-1],PROJECT[val(i,"job")],val(i,"seconds")]
 	while elapsed>=1.:
 		elapsed-=1.
-		for i in 3:
-			if not val(i,"owned"): continue
+		for i in 4:
+			if not val(i,"owned") and not val(i,"job"): continue
 			if val(i,"house") and val(i,"rent")<300:
 				put(i,"period",(val(i,"period")+1)%60)
 				if not val(i,"period"): put(i,"rent",mini(300,val(i,"rent")+rent_rate(i)))
@@ -328,7 +335,12 @@ func handle(button):
 		close()
 		return
 	elif button in [KEY_LEFT,KEY_RIGHT]:
-		current=posmod(i+(1 if button==KEY_RIGHT else -1),3)
+		current=posmod(i+(1 if button==KEY_RIGHT else -1),4)
+	elif button==KEY_G and not farm:
+		if val(i,"hall")>=2: message="Maximum guild hall tier."
+		elif g.towns.members()<=val(i,"hall"): message="Recruit %d member(s) through friendship first."%(val(i,"hall")+1)
+		elif val(i,"job") or busy(selected)>=0: message="Plot or builder busy. Check 2 for other builders."
+		else: pending=6
 	elif button==KEY_O:
 		d.away_enabled=not d.away_enabled
 		d.away_since=0
@@ -337,17 +349,17 @@ func handle(button):
 	elif button==KEY_TAB:
 		farm=not farm
 	elif button==KEY_0:
-		if not val(i,"owned"): message="Purchase this land to unlock travel."
+		if not val(i,"owned") and not val(i,"hall"): message="Buy a deed or complete a guild hall first."
 		elif g.choir.wave or g.cabin.inside(): message="Step outside before traveling."
 		else:
 			close()
-			g.choir.warp(POS[i]+Vector3.BACK*6)
+			g.choir.warp(POS[i]+Vector3.BACK*6 if val(i,"owned") else POS[i]+OFFSET[6]+Vector3.BACK*5)
 			g.target=null
 			return
 	elif farm:
 		if button>=KEY_1 and button<=KEY_4:
 			chosen=button-KEY_1
-			for lot in 3:
+			for lot in 4:
 				for n in count(lot): refresh_bed(lot,n)
 			message=TITLES[chosen]+" selected for all empty beds."
 		elif button==KEY_5:
@@ -395,7 +407,7 @@ func refresh():
 	var own=val(i,"owned")
 	var job=val(i,"job")
 	var rows=["BELLFLOWER    /    "+("FARMING" if farm else "LAND OFFICE")+"          ←  →   Plot      Tab   Switch page      0   Visit      P   Close",
-		"","%d / 3     %s     •     %s            %dg     /     %d wood     /     %d ingots"%[i+1,LOTS[i],"Owned" if own else "For sale",d.gold,d.wood,d.ingot],
+		"","%d / 4     %s     •     %s            %dg     /     %d wood     /     %d ingots"%[i+1,LOTS[i],"Owned" if own else "For sale",d.gold,d.wood,d.ingot],
 		"Project   /   "+("%s with %s   •   %ds remaining"%[PROJECT[job],CREWS[val(i,"worker")-1],val(i,"seconds")] if job else "None")+"    •    O   Away progress "+("ON" if d.away_enabled else "OFF"),""]
 	if job:
 		var duration=val(i,"duration")
@@ -424,10 +436,11 @@ func refresh():
 			var built=val(i,KEYS[j])>=FIELDS[KEYS[j]]
 			var desc=["","Tier "+str(val(i,"house")+1),"6 beds","Auto water","Sell crops","2× growth"][j]
 			rows.append("%d   %s    /    %s"%[j+2,PROJECT[j],"Completed" if built else desc+"    •    "+quote(i,j,selected)])
+		rows.append("G    %s    •    Tier %d/2    •    %d %s stored    /    %s"%[g.towns.HALLS[i],val(i,"hall"),val(i,"stores"),g.towns.REWARDS[i],g.towns.NAMES[i]])
 		rows.append("8    Change roof color free       9    Collect rent   %dg / 300g"%val(i,"rent"))
 	rows.append("")
 	if pending>=0:
 		rows.append(("Deed" if pending==0 else PROJECT[pending])+"   /   "+quote(i,pending,selected))
 		rows.append(("Enter   Confirm deed" if pending==0 else "Enter   Prepay %s at %dg/hour   •   %ds build"%[CREWS[selected],RATES[selected],invoice(i,pending,selected).duration])+"     •     Any other key cancels")
-	else: rows.append(message if message!="" else "E at the cottage door to visit your tenant.   /   Rent now %dg per minute."%rent_rate(i)+"")
+	else: rows.append(message if message!="" else "E at the cottage door to visit your tenant.   /   Rent now %dg per minute."%rent_rate(i))
 	menu.text="\n".join(rows)

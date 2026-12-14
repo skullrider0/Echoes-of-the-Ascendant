@@ -4,6 +4,13 @@
 
 No pending changes recorded.
 
+## 0.8.0 — 2026-12-14
+
+- Added Sunstead, Briarwick, Highglass and Tidecross, distinct regional buildings, a fourth deed and a new tenant.
+- Added member-only, two-tier guild halls. Guild members gather inside and provision halls by completing independent work.
+- Added wild sigils, Choir shards and boss crests, with distinct regional rates for these and existing cores. L compares rates and tracks brokers.
+- Seven headless scenarios passed. A separate 0.7 migration and restart test verified all four counters and halls. Desktop visual review is pending.
+
 ## 0.7.0 — 2026-12-14
 
 - Replaced flat builder fees with prepaid hourly wages based on actual construction duration. Existing contracts retain their original price.

@@ -43,7 +43,9 @@ func build(world):
 			var a=j*TAU/22.
 			var v=Vector3(sin(a),0,cos(a))
 			if abs(v.x)<.21 or abs(v.z)<.14: continue
-			var tree=g.group(site,v*rng.randf_range(17.,23.))
+			var offset=v*rng.randf_range(17.,23.)
+			if preload("res://estates.gd").reserved(site.to_global(offset)): continue
+			var tree=g.group(site,offset)
 			var h=rng.randf_range(3.,8.)
 			if i in [0,4,5]:
 				add(tree,U*1.9,Vector3(.51,3.8,.51),"584048",3)

@@ -15,6 +15,12 @@ func _draw():
 	draw_arc(C,95,0,TAU,96,Color("efdb9b"),1.5,true)
 	draw_arc(C,74,0,TAU,96,Color("ffffff25"),1.,true)
 	if not g.choir.wave:
+		for i in 4:
+			var broker=g.towns.counters[i].a.position
+			if broker.distance_to(g.hero.position)<34: draw_circle(point(broker),4,Color("ff8b3c"))
+			if g.towns.tracking==i: draw_arc(point(broker),7,0,TAU,24,Color("ff8b3c"),3.)
+			if g.towns.halls[i]!=null and g.towns.halls[i].position.distance_to(g.hero.position)<32:
+				draw_circle(point(g.towns.halls[i].position),5,Color("b0a3ff"))
 		for obj in g.estates.objects:
 			if obj.a.visible and obj.a.position.distance_to(g.hero.position)<34:
 				var col=GOLD if obj.bed<0 else Color("a4e46d" if obj.phase==3 else "bb866a")

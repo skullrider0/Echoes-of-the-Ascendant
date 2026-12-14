@@ -32,6 +32,7 @@ git switch -c feature/kite-memory
 | radar.gd and atlas.gd | Local minimap, regional positions and travel |
 | social.gd | Membership, favor gates, companion choice, job routing and ranks |
 | frontier.gd | Eight destinations, waystones and regional spawns |
+| settlements.gd | Settlement architecture, counters, local prices, hall meetings and supplies |
 | cottage.gd | Interior, tenant requests and entrance handling |
 | estates.gd and estate_art.gd | Deeds, contracts, timed farming, property panels and site meshes |
 | trades.gd | Field book, gathering, animal movement, recipes, meal effects and orders |
@@ -48,7 +49,7 @@ Use Godot 4.7.2 Standard from the repository root.
 godot --headless --quit-after 6 -- --test
 ```
 
-Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all six PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
+Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all seven PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
 
 For a manual pass, back up your normal save and move it aside first.
 
@@ -70,7 +71,11 @@ For a manual pass, back up your normal save and move it aside first.
 
 - Compare each builder on a first cottage. Verify 72, 77 and 80 gold plus three wood. Check the entrance, furnishings and tenant interactions in both camera modes. Exit the window normally with away progress enabled and verify rent on two subsequent loads.
 
+- Test a single-item sale, stack cancellation and price comparison away from the counter. Build a hall on undeveloped land, check nonmember exclusion, then return after a member completes a job. Walk through each district and check both camera modes near counters, cottages and halls.
+
 ## Save compatibility
+
+district_version 1 adds a fourth estate, market discovery bits, trophy counts and two per-plot fields for hall tier and stores. Project 6 is a guild hall and may run without a personal deed. Keep the estate count separate from the three-builder pool. Preserve the district index order across rates, art, contracts and saves. An estate_version 2 save without district data gets a .v07.bak backup.
 
 Estate version 2 adds prepaid duration, labor and tenant favor counts. Existing version 1 jobs with zero recorded duration remain prepaid. The .v06.bak copy precedes the first version 2 write. The optional away_since timestamp is consumed once at startup. Use a temporary XDG_DATA_HOME when testing migrations outside the built-in test mode.
 

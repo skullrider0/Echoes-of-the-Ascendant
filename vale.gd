@@ -155,6 +155,7 @@ func panel(x,y,w,h,color):
 	return l
 
 var radar=preload("res://radar.gd").new()
+var towns=preload("res://settlements.gd").new()
 var cabin=preload("res://cottage.gd").new()
 var estates=preload("res://estates.gd").new()
 var trades=preload("res://trades.gd").new()
@@ -223,7 +224,9 @@ func _ready():
 		var v=Vector3(sin(i*2.4),0,cos(i*2.4))
 		part(self,v*122,Vector3(24,randf_range(16,55),25),"7696ba",2)
 		if abs(sin(i*2.4*4))<.36: continue
-		var tree=group(self,v*randf_range(30,39))
+		var origin=v*randf_range(30,39)
+		if estates.reserved(origin): continue
+		var tree=group(self,origin)
 		part(tree,U*2,Vector3(.65,4,.65),"674053",3)
 		for j in 4:
 			part(tree,Vector3(randf_range(-1.6,1.6),4+j*.48,randf_range(-1.,1.)),Vector3(5,3,5),["ffa9c9","ffcddd","359580","57ac79"][i%4],1)
@@ -288,7 +291,9 @@ func _ready():
 	add_child(atlas)
 	atlas.hide()
 	trades.build(self)
+	towns.g=self
 	estates.build(self)
+	towns.build(self)
 	cabin.setup(self)
 	estates.resume_away(int(Time.get_unix_time_from_system()))
 	journal=panel(200,62,880,596,"fff1cc")
@@ -321,11 +326,18 @@ func interact():
 	if cabin.inside():
 		cabin.interact()
 		return
+	var hall=towns.at_door()
+	if hall>=0:
+		towns.enter(hall)
+		return
 	var index=cabin.nearby()
 	if index>=0:
 		cabin.enter(index)
 		return
 	if target==null or choir.wave: return
+	if target in towns.counters:
+		towns.open(target.index)
+		return
 	if target in estates.objects:
 		estates.use(target)
 		return
@@ -371,6 +383,9 @@ func interact():
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if towns.opened():
+			towns.handle(e.keycode)
+			return
 		if estates.opened():
 			estates.handle(e.keycode)
 			return
@@ -411,6 +426,9 @@ func _input(e):
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
+		if e.keycode==KEY_L:
+			towns.open(towns.local if towns.local>=0 else towns.current)
+			return
 		if e.keycode==KEY_P:
 			estates.open()
 			return
@@ -476,7 +494,7 @@ func _input(e):
 			roll_yaw=atan2(-dodge.x,-dodge.z)
 		if e.keycode==KEY_Q and burst<=0 and cd<=0 and dash<=1.1-ROLL:
 			begin_cut(true)
-	if paused or journal.get_parent().visible or atlas.visible or trades.opened() or estates.opened(): return
+	if paused or journal.get_parent().visible or atlas.visible or trades.opened() or estates.opened() or towns.opened(): return
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.003
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
@@ -543,6 +561,7 @@ func hit(m,dmg,who):
 			social.put(1,"practice",1)
 	if m.marked or (who!=null and social.active(who.id)) or hero.position.distance_to(m.a.position)<5:
 		data.kills+=1
+		towns.loot(m)
 		data.cores+=1
 		data.gold+=5+social.perk(3,"a")
 		if data.party and folk[1].a.position.distance_to(m.a.position)<9:
@@ -563,6 +582,9 @@ func walk(a,dir,speed,dt):
 		a.rotation.y=atan2(-dir.x,-dir.z)
 
 func tick_folk(f,dt):
+	if towns.attendance.has(f.id):
+		towns.animate(f,dt)
+		return
 	var a=f.a
 	f.cool-=dt
 	if f.pending!=null and f.cool<=.79:
@@ -667,7 +689,7 @@ func _process(dt):
 	if trades.opened():
 		trades.animate_meter(dt)
 		return
-	if journal.get_parent().visible or atlas.visible or estates.opened(): return
+	if journal.get_parent().visible or atlas.visible or estates.opened() or towns.opened(): return
 	if paused:
 		hint.text="Paused   /   Esc to resume"
 		return
@@ -718,7 +740,8 @@ func _process(dt):
 		r.a.visible=r.cool<=0
 	target=null
 	var dist=3.1
-	for f in estates.objects+frontier.shrines+rocks+trades.objects+folk:
+	towns.tick()
+	for f in towns.counters+estates.objects+frontier.shrines+rocks+trades.objects+folk:
 		var d=f.a.global_position.distance_to(hero.position)
 		if f.a.visible and d<dist and (not f in folk or target==null or (target in folk and not social.active(f.id))):
 			dist=d
@@ -732,8 +755,18 @@ func _process(dt):
 	status.text="%02d:%02d    •    B  Trades    •    %dg   /   H  Flask ×%d\nTab  Map    •    N  Roster    •    F  Befriend\n%s    /    %s"%[int(data.hour),int(data.hour*60)%60,data.gold,data.flasks,("Choir" if choir.wave else (frontier.NAMES[frontier.region] if frontier.region>=0 else "Bellflower Vale")),social.NAMES[data.active-1] if data.active else "Solo"]
 	if ledger.blocked: status.text="SAVING DISABLED\n"+ledger.message+"\nCheck vale1.json before playing."
 	hud.text="BELLFLOWER     /     %s     •     HP %d\n%s\nSky ore   %d     /     Cores   %d     /     Kills   %d"%["Bellsmith" if data.quest==2 else "Wanderer",hp,task,data.ore,data.cores,data.kills]
-	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "P   Land & farm    •    J   Gear    •    G   Party",max(0.,burst)]
-	if cabin.inside():
+	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "L   Exchange    •    P   Property    •    J   Gear",max(0.,burst)]
+	if towns.tracking>=0 and not cabin.inside() and not choir.wave:
+		var v=towns.counters[towns.tracking].a.position-hero.position
+		var compass=frontier.DIR[posmod(roundi(atan2(v.x,-v.z)*4/PI),8)]
+		hud.text=hud.text.get_slice("\n",0)+"\n"+task+"\n"+towns.NAMES[towns.tracking]+" exchange   /   "+compass+" %dm"%roundi(v.length())
+	if towns.council>=0:
+		var hall=towns.council
+		hint.text=towns.prompt()+"\nR   Exit    /    N   Guild roster"
+		hud.text="%s   /   Tier %d\n%d members present\nGuild stores    %d %s"%[towns.HALLS[hall],estates.val(hall,"hall"),towns.attendance.size(),estates.val(hall,"stores"),towns.REWARDS[hall]]
+	elif towns.at_door()>=0:
+		hint.text="E   Enter guild hall"
+	elif cabin.inside():
 		hint.text=cabin.prompt()+"\nR   Exit     /     P   Land office     /     V   Camera"
 		hud.text=estates.LOTS[cabin.lot]+"   /   Tier %d cottage\nTenant   %s      •      Rent %dg per minute\nRequests completed    %d / 3"%[cabin.tier,cabin.NAMES[cabin.lot],estates.rent_rate(cabin.lot),estates.val(cabin.lot,"favor")]
 	elif cabin.nearby()>=0:
@@ -809,6 +842,7 @@ func check_game():
 	test_trades()
 	test_estates()
 	test_contracts()
+	test_settlements()
 	print("PASS roll, combo timing, quest, party, camera, combat, save, simulation")
 	get_tree().quit()
 
@@ -1180,3 +1214,84 @@ func test_contracts():
 	assert(ledger.load_into(savepath,restored))
 	assert(restored.lot1_favor==1 and restored.away_since==0)
 	print("PASS hourly quotes, prepaid labor, capped away time, cottage entry and tenant requests")
+
+func test_settlements():
+	data.gold=3000
+	data.wood=80
+	data.ingot=50
+	for i in 4: social.put(i,"friend",0)
+	estates.purchase(3,6,0)
+	assert(not estates.val(3,"job") and data.gold==3000)
+	social.put(0,"friend",4)
+	estates.current=3
+	estates.selected=0
+	estates.open()
+	estates.handle(KEY_G)
+	assert(estates.pending==6)
+	assert(estates.menu.get_combined_minimum_size().y<=estates.menu.size.y)
+	estates.handle(KEY_ENTER)
+	estates.close()
+	assert(estates.val(3,"job")==6 and not estates.val(3,"owned"))
+	estates.tick(96.)
+	assert(towns.halls[3]!=null and estates.val(3,"hall")==1)
+	estates.purchase(3,6,1)
+	assert(not estates.val(3,"job"))
+	towns.credit(1)
+	assert(estates.val(3,"stores")==0)
+	towns.credit(0)
+	assert(estates.val(3,"stores")==1)
+	hero.position=towns.halls[3].position+Vector3.BACK*4
+	var old=folk[0].a.position
+	interact()
+	assert(cabin.inside() and towns.attendance.size()==1 and towns.attendance.has(0))
+	tick_folk(folk[0],.02)
+	hero.position=towns.CENTER+Vector3.FORWARD*2.55
+	var salt=data.salt
+	interact()
+	interact()
+	assert(data.salt==salt+1 and estates.val(3,"stores")==0)
+	cabin.leave()
+	assert(not cabin.inside() and folk[0].a.position==old)
+	social.put(1,"friend",4)
+	estates.purchase(3,6,2)
+	estates.tick(80.)
+	assert(estates.val(3,"hall")==2)
+	estates.purchase(3,0,1)
+	estates.purchase(3,1,1)
+	estates.tick(40.)
+	assert(estates.val(3,"house")==1 and estates.val(3,"hall")==2)
+	cabin.enter(3)
+	assert(cabin.lot==3)
+	cabin.leave()
+	data.cores=6
+	var gold=data.gold
+	towns.open(0)
+	towns.handle(KEY_1)
+	towns.handle(KEY_ENTER)
+	assert(data.cores==6 and data.gold==gold)
+	towns.close()
+	for i in 4:
+		hero.position=towns.counters[i].a.position+Vector3.BACK*2
+		towns.tick()
+		towns.open(i)
+		assert(towns.menu.get_combined_minimum_size().y<=towns.menu.size.y)
+		towns.handle(KEY_5)
+		towns.handle(KEY_ESCAPE)
+		assert(data.gold==gold)
+		towns.handle(KEY_1)
+		towns.handle(KEY_ENTER)
+		gold+=towns.RATES[i][0]
+		assert(data.gold==gold)
+		towns.close()
+	assert(data.markets==15 and data.cores==2)
+	data.shards=0
+	data.sigils=0
+	data.crests=0
+	towns.loot(mobs[7])
+	towns.loot(choir.foes.back())
+	assert(data.shards==1 and data.sigils==1 and data.crests==1)
+	save()
+	var copy={}
+	assert(ledger.load_into(savepath,copy))
+	assert(copy.markets==15 and copy.lot3_hall==2 and copy.lot3_house==1 and copy.crests==1)
+	print("PASS charter gates, hall upgrades, attendance, stores, fourth property, local sales, trophies and saves")

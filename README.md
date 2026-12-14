@@ -1,4 +1,4 @@
-# Echoes of the Ascendant • 0.7.0
+# Echoes of the Ascendant • 0.8.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
 ## Play
@@ -7,6 +7,38 @@ Extract the archive. In Godot 4.7.2 Standard, import project.godot and press F5.
 Move with WASD, look with the mouse, change camera with V and interact with E. Click for a slash. Click again during the last 0.24 seconds of recovery to queue the next cut. Chain two opposing cuts into an overhead finisher. Q sends out an area pulse every four seconds. Space rolls in your movement direction. First person dips without spinning the camera. Escape pauses.
 
 Talk to Mira at the left edge of the road. Mine two blue deposits, hunt two motes and return. Nearby kills also count. Use F to start a friendship favor. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
+
+## 0.8.0 • Guild halls and monster exchanges
+
+**Tab** shows the four settlements. Open **L** to compare prices. Use **Left / Right** to choose a settlement, then **T** to track its broker on foot. Follow the orange ring and HUD compass. Approaching a counter unlocks **L → 0** travel to that broker. At the counter use **E** to trade. Press **1–4** to sell one item or **5–8** for a stack. Check the offer and press **Enter** to confirm. Any other key cancels the quote.
+
+| Settlement | District | Personal property | Guild hall | Member supplies |
+| --- | --- | --- | --- | --- |
+| Sunstead | Market town | Honeyfield villa | Sun court | Wheat |
+| Briarwick | Orchard town | Orchard Hill lodge | Oak longhouse | Wood |
+| Highglass | Citadel city | Moonrise Vale manor | Crystal keep | Sky ore |
+| Tidecross | Canal city | Deltabank house | Tide pagoda | Salt |
+
+The two towns have a striped spice arcade and apple press respectively. The cities feature crystal spires and a canal bridge. These are compact, open-world districts. Personal cottages have local exterior details, rugs and roof colors. Deltabank adds Tavi the innkeeper as a tenant. The other three properties retain their tenants.
+
+### Local prices in gold per item
+
+| Broker | Core | Wild sigil | Choir shard | Boss crest |
+| --- | ---: | ---: | ---: | ---: |
+| Sunstead | **8** | 6 | 10 | 24 |
+| Briarwick | 4 | **14** | 9 | 26 |
+| Highglass | 5 | 8 | **19** | 30 |
+| Tidecross | 6 | 10 | 14 | **48** |
+
+Prices are fixed by location. Credited monster defeats still award cores and gold. Regional enemies also drop wild sigils, Choir foes drop shards, and the Hollow Crown and Glass Cantor drop crests. Reserve cores for Mira, friendship quests and crafting before selling.
+
+### Guild construction and visits
+
+1. Complete a friendship favor and invite at least one resident with **F**. Check membership with **N**.
+2. Press **P** and select a plot using the arrow keys. The guild site is separate from the private deed. Use **2** to cycle hourly builders, then **G** on the land page to request a quote. Press **Enter** to prepay. Guild and home projects share the local construction slot and builder pool.
+3. After completion, **P → 0** visits the district. The hall is north of the garden, with its entrance on the south side. Press **E** at the door. Only recruited members gather for the visit. Their contracts pause during the meeting and resume when you leave with **R**.
+4. Speak to a member with **E** to check their assignment. At the back counter press **E** to collect supplies. Each independent job completed by a guild member adds one local item to every tier 1 hall, up to 20 per hall. Traveling companions do not complete independent jobs.
+5. Recruit a second member. Use **P → G** again to upgrade to tier 2. Each completed member job now deposits two items, with storage for 40. Hall upgrades add height and storage chests. Halls do not generate rental income.
 
 ## 0.6.0 • Homesteads
 
@@ -17,6 +49,7 @@ Press **P** to manage property. **Left / Right** cycles plots. **Tab** switches 
 | Honeyfield | 35 gold | 3 gold |
 | Orchard Hill | 75 gold | 6 gold |
 | Moonrise Vale | 120 gold | 9 gold |
+| Deltabank | 150 gold | 12 gold |
 
 ### First harvest
 
@@ -60,7 +93,7 @@ A first cottage also uses three wood. Select a project and press **Enter** to pr
 
 ### 0.7.0 • Tenants and away progress
 
-After a cottage is finished, travel to the plot with **P → 0**. Walk to the cottage door and press **E**. Nell lives at Honeyfield, Bram at Orchard Hill and Sora at Moonrise Vale. Approach the tenant and press **E** to hear a request. Press **E** again to give the item from your pack. Each of three favors adds one gold per active minute to that property's rent. **R** leaves immediately. You can also use **E** near the interior door.
+After a cottage is finished, travel to the plot with **P → 0**. Walk to the cottage door and press **E**. Nell lives at Honeyfield, Bram at Orchard Hill Sora at Moonrise Vale and Tavi at Deltabank. Approach the tenant and press **E** to hear a request. Press **E** again to give the item from your pack. Each of three favors adds one gold per active minute to that property's rent. **R** leaves immediately. You can also use **E** near the interior door.
 
 Properties advance during unpaused gameplay. Press **O** in the property menu to enable optional away progress. Close the game window normally to record departure. The next load credits elapsed real seconds up to 480 seconds, one game day, for construction, crop growth and rent only. Force-stopping the process may skip the departure save. The option starts off.
 
@@ -150,7 +183,7 @@ Once the Hollow Crown falls, walk under the red gate and press **E**. Defeat two
 
 ## Saves
 
-A 0.6 save is backed up to vale1.json.v06.bak before conversion to hourly contracts. An existing 0.5 save gets a vale1.json.v05.bak copy before migration. Deeds, construction time, worker assignments, uncollected rent, seeds and bed states persist. A 0.4 save gets a vale1.json.v04.bak backup on first migration. Inventory, permanent equipment, professions, completed orders and remaining meal effect time persist. Tracking, cooldowns and patch depletion reset on launch.
+A 0.7 save is copied to vale1.json.v07.bak before adding district data. A 0.6 save is backed up to vale1.json.v06.bak before conversion to hourly contracts. An existing 0.5 save gets a vale1.json.v05.bak copy before migration. Deeds, construction time, worker assignments, uncollected rent, seeds and bed states persist. A 0.4 save gets a vale1.json.v04.bak backup on first migration. Inventory, permanent equipment, professions, completed orders and remaining meal effect time persist. Tracking, cooldowns and patch depletion reset on launch.
 
 Progress saves automatically to user://vale1.json after interactions, credited kills, purchases and every 30 seconds of gameplay. Quit normally to save NPC progress. Position, health and active dungeon waves reset on launch. The first load of an unversioned save makes a sibling vale1.json.v02.bak copy before migration. A schema-1 save from 0.3 gets a vale1.json.v03.bak copy. NPC contract stages and ranks persist, but exact walking positions and temporary meetings reset. If saving is disabled, close the game, preserve the problematic file and restore a known good backup. To replay, close the game and rename that save in Godot's user data folder.
 

@@ -2,9 +2,9 @@ extends RefCounted
 
 const CENTER=Vector3(-200,0,0)
 const U=Vector3.UP
-const NAMES=["Nell","Bram","Sora"]
-const TITLES=["Baker","Carpenter","Herbalist"]
-const NEEDS=[["bread","berry","pie"],["wood","ingot","hide"],["herb","cap","soup"]]
+const NAMES=["Nell","Bram","Sora","Tavi"]
+const TITLES=["Baker","Carpenter","Herbalist","Innkeeper"]
+const NEEDS=[["bread","berry","pie"],["wood","ingot","hide"],["herb","cap","soup"],["salt","wheat","stew"]]
 const WALL="f2cf9b"
 const WOOD="673b34"
 var g
@@ -14,9 +14,10 @@ var lot=-1
 var offered=false
 var tier=0
 var extra=[]
+var rug
 
 func inside():
-	return lot>=0
+	return lot>=0 or g.towns.council>=0
 
 func block(v,s,c,k=0):
 	return g.part(room,v,s,c,k)
@@ -48,7 +49,7 @@ func setup(world):
 		block(light.position,Vector3(.41,.53,.41),"ffd576",3).mesh.material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
 		block(light.position+U*.94,Vector3(.05,1.51,.05),WOOD)
 	block(U*.025,Vector3(5.9,.036,6),"dcac58")
-	block(U*.05,Vector3(5.65,.034,5.77),"9c3e4c")
+	rug=block(U*.05,Vector3(5.65,.034,5.77),"9c3e4c")
 	block(Vector3(0,1.54,5.22),Vector3(2,3.08,.23),WOOD)
 	block(Vector3(.68,1.31,5.06),Vector3.ONE*.18,"ffd467",1)
 	block(Vector3(-4.48,.4,-2.55),Vector3(2.2,.79,3.86),WOOD)
@@ -70,7 +71,7 @@ func door(i):
 	return g.estates.POS[i]+Vector3(-4,0,.86)
 
 func nearby():
-	for i in 3:
+	for i in 4:
 		if g.estates.val(i,"house") and g.hero.position.distance_to(door(i))<1.93: return i
 	return -1
 
@@ -79,10 +80,11 @@ func enter(i):
 	lot=i
 	g.estates.current=i
 	room.show()
+	rug.mesh.material.albedo_color=Color(g.towns.ROOF[i])
 	offered=false
 	var a=preload("res://adventurer.gd").new()
 	room.add_child(a)
-	a.build(g,["a55836","4f3c32","7169a1"][i],["368971","a64e32","724783"][i],1)
+	a.build(g,["a55836","4f3c32","7169a1","353358"][i],["368971","a64e32","724783","368fa4"][i],1)
 	tenant=a
 	a.position=Vector3(0,0,-2.)
 	g.tag(a,NAMES[i]+"   /   "+TITLES[i],2.46)
@@ -92,6 +94,7 @@ func enter(i):
 	g.say(NAMES[i]+"    “Make yourself at home.”   /   R to leave")
 
 func leave():
+	if g.towns.council>=0: return g.towns.leave()
 	if not inside(): return
 	var outside=door(lot)+Vector3.BACK*1.3
 	tenant.queue_free()
@@ -102,16 +105,19 @@ func leave():
 	g.radar.show()
 
 func limit_move():
+	if g.towns.council>=0: return g.towns.limit_move()
 	var p=g.hero.position-CENTER
 	p.x=clampf(p.x,-3.02,3.32)
 	p.z=clampf(p.z,-4.65,4.58)
 	g.hero.position=CENTER+p
 
 func blocked(pos):
+	if g.towns.council>=0: return abs(pos.x-g.towns.CENTER.x)>5.5 or abs(pos.z)>5.03 or pos.y>4.7
 	var p=pos-CENTER
 	return abs(p.x)>5.52 or abs(p.z)>5.03 or p.y>4.7
 
 func tick(dt):
+	if g.towns.council>=0: return
 	tier=g.estates.val(lot,"house")
 	for i in 2: extra[i].visible=tier>=i+2
 	var v=g.hero.position-tenant.global_position
@@ -120,6 +126,7 @@ func tick(dt):
 	if v.length()>2.5: offered=false
 
 func prompt():
+	if g.towns.council>=0: return g.towns.prompt()
 	if tenant.global_position.distance_to(g.hero.position)<2.5:
 		var favor=g.estates.val(lot,"favor")
 		if favor>=3: return "E   Talk to "+NAMES[lot]
@@ -128,6 +135,7 @@ func prompt():
 	return "E   Leave cottage" if g.hero.position.z>3. else "Approach your tenant   /   R   Leave"
 
 func interact():
+	if g.towns.council>=0: return g.towns.interact()
 	if g.hero.position.z>3.:
 		leave()
 		return

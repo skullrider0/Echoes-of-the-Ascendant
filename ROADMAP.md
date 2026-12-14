@@ -1,14 +1,14 @@
 # Proposed milestones
 
-See [the changelog](CHANGELOG.md) for shipped systems. 0.7.0 adds hourly contracts, cottage tenants and optional away progress.
+See [the changelog](CHANGELOG.md) for shipped systems. 0.8.0 adds guild halls, four districts and regional monster exchanges.
 
 | Target | Focus | Playable acceptance check |
 | --- | --- | --- |
-| 0.7.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
-| 0.7.2 | Artisan specializations | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
-| 0.8 | Anime art and combat | Replace articulated primitives with original rigged characters, telegraph attacks and improve first-person animations |
-| 0.9 | Simulated guild life | Adventurers compete for contracts, trade items and remember promises |
-| 0.10 | Deeper settlements | Add town shop interiors and revisit a settlement changed by a decision |
+| 0.8.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
+| 0.8.2 | Artisan specializations | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
+| 0.9 | Anime art and combat | Replace articulated primitives with original rigged characters, telegraph attacks and improve first-person animations |
+| 0.10 | Simulated guild life | Adventurers compete for contracts, trade items and remember promises |
+| 0.11 | Deeper settlements | Add town shop interiors and revisit a settlement changed by a decision |
 
 ## Suggested next issue
 

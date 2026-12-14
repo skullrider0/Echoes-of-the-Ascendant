@@ -135,6 +135,7 @@ func call_next():
 	else: g.say("No guild members. Use F near someone to offer help.")
 
 func finish(i):
+	g.towns.credit(i)
 	var branch=val(i,"route")
 	var key="a" if branch==0 else "b"
 	var count=val(i,"quests")+1

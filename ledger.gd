@@ -12,6 +12,7 @@ func fail(reason):
 
 func load_into(path,state):
 	state.merge(EXTRA)
+	preload("res://settlements.gd").defaults(state)
 	preload("res://estates.gd").defaults(state)
 	preload("res://trades.gd").defaults(state)
 	preload("res://social.gd").defaults(state)
@@ -34,6 +35,10 @@ func load_into(path,state):
 			if key!="hour":
 				if value!=floor(value): return fail("Invalid count in save.")
 				obj[key]=int(value)
+	if obj.get("district_version",1)!=1 or obj.get("markets",0)>15: return fail("Unsupported settlement save.")
+	if obj.get("estate_version",0)==2 and not obj.has("district_version"):
+		if not FileAccess.file_exists(path+".v07.bak") and DirAccess.copy_absolute(path,path+".v07.bak")!=OK:
+			return fail("Settlement backup failed.")
 	if not preload("res://estates.gd").valid(obj): return fail("Unsupported property save.")
 	if obj.has("trade_version") and not obj.has("estate_version"):
 		if not FileAccess.file_exists(path+".v05.bak") and DirAccess.copy_absolute(path,path+".v05.bak")!=OK:
