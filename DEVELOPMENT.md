@@ -29,7 +29,9 @@ git switch -c feature/kite-memory
 | tick_folk and interact | NPC routes, party, gathering and quest transitions |
 | ledger.gd | Save validation, migration, field forge and journal |
 | choir.gd | Dungeon transitions, encounters and area warnings |
-| radar.gd | North-up minimap |
+| radar.gd and atlas.gd | Local minimap, regional positions and travel |
+| social.gd | Membership, favor gates, companion choice, job routing and ranks |
+| frontier.gd | Eight destinations, waystones and regional spawns |
 | vale.gd, check_game and test_expansion | Headless progression scenarios |
 
 Extract systems incrementally as they grow. For example, separate save loading and validation before expanding NPC memory. Keep existing behavior covered during each move.
@@ -42,20 +44,25 @@ Use Godot 4.7.2 Standard from the repository root.
 godot --headless --quit-after 6 -- --test
 ```
 
-Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require both PASS lines. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
+Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all three PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
 
 For a manual pass, back up your normal save and move it aside first.
 
 - Start fresh. Talk to Mira, gather two ores and collect two cores. Return and confirm Bellsmith unlocks exactly once.
 - Toggle V near a house and in the meadow. Check mirrored slashes, overhead finisher, first-person dip, roll landing, visibility, aim, dodge, pulse cooldown, pause and resume in both views.
-- Watch Pip hunt. Recruit and dismiss Kite. Check credit on shared kills. Get healed by Jun and test recovery after defeat.
+- Watch Pip hunt. Earn Kite’s friendship, invite him, choose him in N, then dismiss him. Check credit on shared kills. Get healed by Jun and test recovery after defeat.
 - Defeat the Crown. Restart and check class, inventory, party and victory. Confirm the boss stays gone. Restore your backup after testing.
 - Record OS, Godot version, commit, steps, expected and observed results. For Linux graphics issues include GPU, driver and Wayland or X11.
 
 - Verify the minimap, J menu, G recall, M audio toggle and lantern orders at night. Enter the Choir with Kite and alone. Test retreat, flask cooldown, boss warning, victory and repeat difficulty.
 - Verify old saves are backed up, then restart twice. Confirm NPC levels, bond, orders and gear persist.
 
+- Start with no guild members. Confirm E and G cannot recruit. Use F to accept a favor, revisit its stone, deliver materials, then invite. Test a meeting and solo travel. Observe a full job circuit on the map by closing it between checks.
+- Inspect the eight spokes and perimeter roads in both camera modes. Check labels and movement near landmarks. Verify the first town return and linked travel on Tab.
+
 ## Save compatibility
+
+The social_version 1 extension uses numeric npc0 through npc3 fields for Mira, Kite, Jun and Pip. Friendship runs from 0 (unknown) to 4 (invited). The active field is one-based with 0 for solo. The party flag mirrors Kite only for legacy bond logic. Unextended schema-1 saves are backed up to .v03.bak and start solo. The visited bit mask follows clockwise compass order starting at north.
 
 Schema 1 adds the defaults in ledger.gd EXTRA. Loading a legacy file first creates a .v02.bak sibling. Writes use a temporary sibling followed by rename. A load error disables saving for that session. Arena progress and timers are intentionally transient.
 

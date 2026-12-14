@@ -4,6 +4,14 @@
 
 No pending changes recorded.
 
+## 0.4.0 — 2026-12-14
+
+- Expanded the overworld from radius 29 to 102 with eight themed destinations, roads, 16 extra ore veins, 16 regional enemies and linked waystones.
+- Added Tab travel, live NPC tracking, the N roster, scheduled meetings and four personal favors. F handles friendship and invitation separately.
+- Replaced instant recruitment with an empty starting guild and one optional active companion. Preserved legacy history and added a pre-migration backup.
+- Added independent contracts and two three-rank skill branches per resident. Level now follows contract and skill progression. Retired Jun’s old village-only routine.
+- Headless progression, migration and independent simulation checks passed. Desktop visual checks are pending.
+
 ## 0.3.0 — 2026-12-14
 
 - Added the repeatable Sunken Choir, guard waves, Glass Cantor, escape and clear rewards.

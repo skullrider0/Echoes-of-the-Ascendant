@@ -12,6 +12,7 @@ func fail(reason):
 
 func load_into(path,state):
 	state.merge(EXTRA)
+	preload("res://social.gd").defaults(state)
 	if not FileAccess.file_exists(path): return true
 	var raw=FileAccess.get_file_as_string(path)
 	var parsed=JSON.new()
@@ -31,6 +32,12 @@ func load_into(path,state):
 			if key!="hour":
 				if value!=floor(value): return fail("Invalid count in save.")
 				obj[key]=int(value)
+	if not preload("res://social.gd").valid(obj): return fail("Unsupported social save.")
+	if not obj.has("social_version"):
+		obj.party=false
+		obj.active=0
+		if obj.has("schema") and not FileAccess.file_exists(path+".v03.bak") and DirAccess.copy_absolute(path,path+".v03.bak")!=OK:
+			return fail("Guild migration backup failed.")
 	if obj.quest>2 or obj.get("schema",1)!=1 or obj.get("hour",0)>=24 or obj.get("blade",0)>4 or obj.get("coat",0)>4:
 		return fail("Unsupported save version or value.")
 	if not obj.has("schema"):
@@ -58,11 +65,12 @@ static func craft(d,key):
 			if d.quest<2: return "Earn Mira’s seal before tempering gear."
 			var slot="blade" if key==KEY_1 else "coat"
 			var rank=d[slot]+1
+			var cost=rank*4-(d.npc0_a if d.npc0_friend==4 else 0)
 			if rank>4: return "Already at maximum rank."
-			if d.ore<rank or d.cores<rank or d.gold<rank*4: return "Gather more ore, cores or gold."
+			if d.ore<rank or d.cores<rank or d.gold<cost: return "Gather more ore, cores or gold."
 			d.ore-=rank
 			d.cores-=rank
-			d.gold-=rank*4
+			d.gold-=cost
 			d[slot]=rank
 			return "Equipped  •  %s +%d"%[slot.capitalize(),rank]
 		KEY_3:
@@ -74,13 +82,14 @@ static func craft(d,key):
 			if d.ore<2: return "Bring 2 sky ore for the lantern makers."
 			d.ore-=2
 			d.orders+=1
-			d.gold+=12
-			return "Lantern order filled  •  +12 gold"
+			var payout=12+(2*d.npc3_b if d.npc3_friend==4 else 0)
+			d.gold+=payout
+			return "Lantern order filled  •  +%d gold"%payout
 	return ""
 
-static func recipe(rank):
+static func recipe(rank,d):
 	if rank>=4: return "MAX"
-	return "%d ore + %d cores + %dg"%[rank+1,rank+1,(rank+1)*4]
+	return "%d ore + %d cores + %dg"%[rank+1,rank+1,(rank+1)*4-(d.npc0_a if d.npc0_friend==4 else 0)]
 
 static func journal(d,feedback):
 	var rows=[["You",d.kills],["Kite",d.kite],["Pip_07",d.pip]]
@@ -88,17 +97,17 @@ static func journal(d,feedback):
 	var ranks=""
 	for i in 3: ranks+="  %d.  %s    %d     "%[i+1,rows[i][0],rows[i][1]]
 	return "\n".join([
-		"B E L L F L O W E R      /      GUILD JOURNAL                                      J    Close",
+		"B E L L F L O W E R      /      FIELD JOURNAL                                      J    Close",
 		"",
 		"PACK       %d gold     •     %d sky ore     •     %d cores     •     %d flasks"%[d.gold,d.ore,d.cores,d.flasks],
 		"",
 		"FIELD FORGE      /      Gear equips immediately after tempering",
-		"1    Dawn edge  +%d     /    +5 damage per rank             %s"%[d.blade,recipe(d.blade)],
-		"2    Starweave  +%d    /    −2 damage taken per rank    %s"%[d.coat,recipe(d.coat)],
+		"1    Dawn edge  +%d     /    +5 damage per rank             %s"%[d.blade,recipe(d.blade,d)],
+		"2    Starweave  +%d    /    −2 damage taken per rank    %s"%[d.coat,recipe(d.coat,d)],
 		"3    Buy a flask    /    6 gold       •       H to restore 45 HP in the field",
-		"4    Fill a lantern order    /    2 ore for 12 gold       •       %d delivered"%d.orders,
+		"4    Fill a lantern order    /    2 ore for 12+ gold       •       %d delivered"%d.orders,
 		"",
-		"GUILD HUNT     /     Credited defeats",
+		"WORLD HUNT     /     Credited defeats",
 		ranks,
 		"Kite   •   %d shared kills   /   At 5, Kite gains +5 damage"%d.bond,
 		"",

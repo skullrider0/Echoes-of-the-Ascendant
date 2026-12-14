@@ -1,14 +1,14 @@
 # Proposed milestones
 
-See [the changelog](CHANGELOG.md) for shipped systems. The 0.3.0 update includes early versions of crafting, NPC memory, the guild board and a repeatable dungeon.
+See [the changelog](CHANGELOG.md) for shipped systems. The 0.4.0 update adds eight regions, independent jobs, friendship and guild recruitment.
 
 | Target | Focus | Playable acceptance check |
 | --- | --- | --- |
-| 0.3.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
-| 0.4 | Professions | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
-| 0.5 | Anime art and combat | Replace articulated primitives with original rigged characters, telegraph attacks and improve first-person animations |
-| 0.6 | Simulated guild life | Adventurers compete for contracts, trade items and remember promises |
-| 0.7 | Second region | Explore a connected outdoor region and revisit a settlement changed by a decision |
+| 0.4.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
+| 0.5 | Professions | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
+| 0.6 | Anime art and combat | Replace articulated primitives with original rigged characters, telegraph attacks and improve first-person animations |
+| 0.7 | Simulated guild life | Adventurers compete for contracts, trade items and remember promises |
+| 0.8 | Deeper settlements | Add interiors and revisit a settlement changed by a decision |
 
 ## Suggested next issue
 

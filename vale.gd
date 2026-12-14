@@ -155,6 +155,10 @@ func panel(x,y,w,h,color):
 	return l
 
 var radar=preload("res://radar.gd").new()
+var frontier=preload("res://frontier.gd").new()
+var social=preload("res://social.gd").new()
+var atlas=preload("res://atlas.gd").new()
+var roster=false
 var lanterns=0
 var ledger=preload("res://ledger.gd").new()
 var choir=preload("res://choir.gd").new()
@@ -210,11 +214,12 @@ func _ready():
 	daylight=sun
 	sun.rotation_degrees=Vector3(-52,-37,0)
 	sun.shadow_enabled=true
-	part(self,-U*.16,Vector3(160,.32,160),"78ba73")
+	part(self,-U*.16,Vector3(230,.32,230),"78ba73")
 	part(self,U*.006,Vector3(4,.015,58),"e7c891")
 	for i in 45:
 		var v=Vector3(sin(i*2.4),0,cos(i*2.4))
-		part(self,v*57,Vector3(24,randf_range(16,55),25),"7696ba",2)
+		part(self,v*122,Vector3(24,randf_range(16,55),25),"7696ba",2)
+		if abs(sin(i*2.4*4))<.36: continue
 		var tree=group(self,v*randf_range(30,39))
 		part(tree,U*2,Vector3(.65,4,.65),"674053",3)
 		for j in 4:
@@ -261,6 +266,8 @@ func _ready():
 			part(m,Vector3(k*.29,1,0),Vector3(.26,.55,.26),"ffca52",2)
 		var life=330 if boss else 55
 		mobs.append({"a":m,"home":p,"boss":boss,"hp":life,"max":life,"cool":1.,"resp":0.,"label":tag(m,"",1.55),"marked":false})
+	frontier.build(self)
+	social.build(self)
 	choir.build(self)
 	light_road()
 	folk[1].xp=data.kite
@@ -274,7 +281,10 @@ func _ready():
 	radar.g=self
 	radar.position=Vector2(1058,122)
 	add_child(radar)
-	journal=panel(230,77,820,566,"fff1cc")
+	atlas.g=self
+	add_child(atlas)
+	atlas.hide()
+	journal=panel(200,62,880,596,"fff1cc")
 	journal.get_parent().color=Color("0b1325fc")
 	journal.get_parent().hide()
 	journal.add_theme_font_size_override("font_size",18)
@@ -300,6 +310,10 @@ func _notification(what):
 
 func interact():
 	if target==null or choir.wave: return
+	if target in folk: social.jobs[target.id].pause=maxf(6.,social.jobs[target.id].pause)
+	if target in frontier.shrines:
+		frontier.attune(target)
+		return
 	if target==choir.gate:
 		choir.enter()
 		return
@@ -329,25 +343,35 @@ func interact():
 		hp=100
 		say("Jun   “Drink up. Next time, dodge when they turn red.”   + Full HP")
 	else:
-		data.party=not data.party if target==folk[1] else data.party
-		if target==folk[1]:
-			say("Kite   “I’ll cover you. We split the credit.”" if data.party else "Kite   “Catch you at the gate.”")
-			if data.party and data.shared: say("Kite   “Remember when we toppled the Crown together?”")
-			elif data.party and data.bond>=5: say("Kite   “I know your timing now. Let me take point.”")
-		elif target.xp>data.kills: say("Pip_07   “I’m ahead by %d. Race you to the next mote!”"%(target.xp-data.kills))
-		else: say("Pip_07   “%d already? Leave a few for me!”"%data.kills)
+		say(target.title+"   /   "+social.objective(target.id))
+		if target==folk[1] and data.shared: say("Kite   “Remember when we toppled the Crown?”")
 	save()
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if atlas.visible:
+			if e.keycode in [KEY_ESCAPE,KEY_TAB]:
+				atlas.hide()
+				Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+			elif KEY_0<=e.keycode and e.keycode<=KEY_8:
+				atlas.travel(e.keycode-KEY_1)
+			return
 		if e.keycode==KEY_M:
 			data.muted=not data.muted
 			say("Sound off" if data.muted else "Sound on")
 			save()
 		if journal.get_parent().visible:
-			if e.keycode in [KEY_ESCAPE,KEY_J]:
+			if e.keycode in [KEY_ESCAPE,KEY_J,KEY_N]:
+				roster=false
 				journal.get_parent().hide()
 				Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+			elif roster:
+				if KEY_5<=e.keycode and e.keycode<=KEY_8:
+					social.request_meeting(e.keycode-KEY_5)
+					journal.text=social.summary()
+				if KEY_0<=e.keycode and e.keycode<=KEY_4:
+					social.select(e.keycode-KEY_1)
+					journal.text=social.summary()
 			elif e.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
 				notice=ledger.craft(data,e.keycode)
 				light_road()
@@ -359,6 +383,29 @@ func _input(e):
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
+		if e.keycode==KEY_TAB and not choir.wave:
+			atlas.note=""
+			atlas.show()
+			atlas.queue_redraw()
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+			return
+		if e.keycode==KEY_F and not choir.wave:
+			var nearest=3.4
+			var id=-1
+			for person in folk:
+				var dist=person.a.position.distance_to(hero.position)
+				if dist<nearest and not social.active(person.id):
+					nearest=dist
+					id=person.id
+			if id>=0: social.talk(id)
+			else: say("Stand near a person. Tab shows their position.")
+		if e.keycode==KEY_N:
+			roster=true
+			social.feedback=""
+			journal.text=social.summary()
+			journal.get_parent().show()
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+			return
 		if e.keycode==KEY_J:
 			data.kite=folk[1].xp
 			data.pip=folk[3].xp
@@ -367,18 +414,13 @@ func _input(e):
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 			return
 		if e.keycode==KEY_G and not choir.wave:
-			if hero.position.z>=4:
-				folk[1].pending=null
-				folk[1].a.position=hero.position-hero.basis.z*1.5
-				target=folk[1]
-				say("Kite   “You called? Press E to change our party.”")
-			else: say("Call Kite from the village.")
-			return
+			social.call_next()
+			if hero.position.length()>28: say("Change companions back in Bellflower.")
 		if e.keycode==KEY_R and choir.wave:
 			choir.leave()
 			return
 		if e.keycode==KEY_H and data.flasks>0 and hp<100 and heal_cd<=0:
-			hp=minf(hp+45,100)
+			hp=minf(hp+45+5*social.perk(2,"a"),100)
 			data.flasks-=1
 			heal_cd=6.
 			tone(550)
@@ -396,7 +438,7 @@ func _input(e):
 			roll_yaw=atan2(-dodge.x,-dodge.z)
 		if e.keycode==KEY_Q and burst<=0 and cd<=0 and dash<=1.1-ROLL:
 			begin_cut(true)
-	if paused or journal.get_parent().visible: return
+	if paused or journal.get_parent().visible or atlas.visible: return
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.003
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
@@ -455,15 +497,16 @@ func hit(m,dmg,who):
 	m.resp=14.
 	if who!=null:
 		who.xp+=1
-		if who.xp%3==0: say("[World]   %s reached level %d!"%[who.title,1+int(who.xp/3.)])
-	if m.marked or (who==folk[1] and data.party) or hero.position.distance_to(m.a.position)<5:
+		if who.id==1 and not social.active(1) and m.get("region",-1)==7 and social.val(1,"stage")==1:
+			social.put(1,"practice",1)
+	if m.marked or (who!=null and social.active(who.id)) or hero.position.distance_to(m.a.position)<5:
 		data.kills+=1
 		data.cores+=1
-		data.gold+=5
+		data.gold+=5+social.perk(3,"a")
 		if data.party and folk[1].a.position.distance_to(m.a.position)<9:
 			data.bond+=1
 			if data.bond==5: say("Kite   “We fight as one now.”   +5 companion damage")
-		say("Party   +1 core   +5 gold")
+		say("Party   +1 core   +%d gold"%(5+social.perk(3,"a")))
 		tone(494)
 		if m.boss:
 			data.won=true
@@ -484,21 +527,22 @@ func tick_folk(f,dt):
 		var victim=f.pending
 		f.pending=null
 		if victim.a.visible and victim.a.position.distance_to(a.position)<2.5:
-			hit(victim,12+(5 if f==folk[1] and data.bond>=5 else 0)+min(8,int(f.xp/3.)),f)
-	var dest=f.home
+			hit(victim,12+(5 if f==folk[1] and data.bond>=5 else 0)+social.val(f.id,"b")*4+mini(8,social.level(f.id)),f)
+	var joined=social.active(f.id)
+	var dest=hero.position+hero.basis.x*1.6 if joined else social.target(f.id,dt)
 	var prey=null
-	var joined=f==folk[1] and data.party
-	if f==folk[2]:
-		dest=Vector3(4,0,20 if data.hour>=18 or data.hour<6 else (6 if data.hour<12 else 13))
-		f.label.text="Jun   /   "+("Infirmary" if dest.z==20 else ("Gathering" if dest.z==6 else "Market"))
-	if f==folk[1] or f==folk[3]:
-		if joined: dest=hero.position+hero.basis.x*1.6
-		elif not f.back: dest=Vector3(f.home.x,0,-16)
-		if dest.distance_to(a.position)<.4 and not joined: f.back=not f.back
+	if joined and f.id==2:
+		social.support-=dt
+		if social.support<=0 and hp<=75 and a.position.distance_to(hero.position)<7:
+			hp=minf(100,hp+12+social.perk(2,"b")*5)
+			social.support=14.
+			ring(a.position,2.,"80ffaf")
+			say("Jun   /   Field medicine")
+	if f.id in [1,3] and (joined or (social.val(f.id,"stage")==1 and not social.jobs[f.id].meet and social.jobs[f.id].pause<=0)):
 		var best=8.
 		for m in (choir.foes if choir.wave and joined else mobs):
 			var d=m.a.position.distance_to(a.position)
-			if m.a.visible and d<best and (not m.boss or joined) and (not joined or m.a.position.distance_to(hero.position)<7):
+			if m.a.visible and d<best and (joined or m.get("region",-1)==social.SITES[f.id][social.val(f.id,"route")]) and (not m.boss or joined) and (not joined or m.a.position.distance_to(hero.position)<7):
 				best=d
 				prey=m
 		if prey!=null:
@@ -509,12 +553,12 @@ func tick_folk(f,dt):
 					f.pending=prey
 					a.rotation.y=atan2(a.position.x-prey.a.position.x,a.position.z-prey.a.position.z)
 				dest=a.position
-		f.label.text="%s   Lv %d   %s"%[f.title,1+int(f.xp/3.),"◆" if joined else ""]
+	f.label.text="%s   Lv %d   %s"%[f.title,social.level(f.id),"◆" if joined else social.activity(f.id)]
 	if a.position.distance_to(hero.position)<2.2 and prey==null:
 		var v=hero.position-a.position
 		a.rotation.y=atan2(-v.x,-v.z)
-		if not joined: dest=a.position
-	walk(a,dest-a.position,5.7 if joined else 1.65,dt)
+		if not joined and social.jobs[f.id].pause>0: dest=a.position
+	walk(a,dest-a.position,6.2 if joined else 3.3+.34*social.val(f.id,"a"),dt)
 
 	a.pose(dt,dest.distance_to(a.position)>.1,0.,0,(1.-f.cool)/.46 if f.cool>.54 else -1.)
 
@@ -533,14 +577,14 @@ func tick_enemy(m,dt):
 		m.cool=1.
 	var v=hero.position-a.position
 	var reach=3.6 if m.boss else 2.
-	var alert=v.length()<10 and hero.position.z<2
+	var alert=v.length()<9 and (hero.position.z<2 or m.has("region")) and hero.position.distance_to(m.home)<17
 	var wind=alert and m.cool<.52
 	var dest=hero.position if alert else m.home
 	if not wind and (not alert or v.length()>reach*.7):
 		a.position=a.position.move_toward(dest,dt*(3.5 if m.boss else 2.4))
 	a.rotation.y=atan2(-v.x,-v.z)
 	a.scale=Vector3.ONE*(2.2 if m.boss else 1.)*Vector3(1,1+.09*sin(t*6),1)
-	m.label.text=("Hollow Crown" if m.boss else "Mote")+"   "+str(m.hp)
+	m.label.text=("Hollow Crown" if m.boss else (frontier.BEAST[m.region] if m.has("region") else "Mote"))+"   "+str(m.hp)
 	m.label.modulate=Color.RED if wind else Color.WHITE
 	if v.length()<reach or m.cool<.52:
 		m.cool-=dt
@@ -548,11 +592,11 @@ func tick_enemy(m,dt):
 			ring(a.position,reach,"ff525c")
 			m.cool=1.55
 			if v.length()<reach and (dash<.69 or dash>1.04):
-				hurt(26 if m.boss else 11)
+				hurt(26 if m.boss else (16 if m.has("region") else 11))
 
 func hurt(amount):
 	if .69<=dash and dash<=1.04: return
-	hp-=maxi(1,amount-2*data.coat)
+	hp-=maxi(1,amount-2*data.coat-social.perk(0,"b"))
 	tone(97)
 	if hp<=0:
 		if choir.wave: choir.leave()
@@ -578,13 +622,14 @@ func time_of_day(dt):
 	if autosave>=30: save()
 
 func _process(dt):
-	if journal.get_parent().visible: return
+	if journal.get_parent().visible or atlas.visible: return
 	if paused:
 		hint.text="Paused   /   Esc to resume"
 		return
 	dt=min(dt,.05)
 	t+=dt
 	time_of_day(dt)
+	frontier.tick(dt)
 	radar.queue_redraw()
 	heal_cd-=dt
 	cd-=dt
@@ -592,10 +637,10 @@ func _process(dt):
 	dash-=dt
 	var roll=clamp((1.1-dash)/ROLL,0.,1.) if dash>1.1-ROLL else 0.
 	var dir=dodge if roll>0 else direction()
-	walk(hero,dir,3.6+5.6*sin(PI*roll) if roll>0 else (2.7 if cd>0 else 5.2),dt)
+	walk(hero,dir,3.6+5.6*sin(PI*roll) if roll>0 else (2.7 if cd>0 else 5.2+.28*social.perk(1,"a")),dt)
 	hero.rotation.y=lerp_angle(yaw,roll_yaw,smoothstep(0.,.15,roll)*(1.-smoothstep(.83,1.,roll)))
 	if choir.wave: hero.position=choir.CENTER+(hero.position-choir.CENTER).limit_length(13.7)
-	else: hero.position=hero.position.limit_length(29)
+	else: hero.position=hero.position.limit_length(102)
 	for h in walls:
 		var v=hero.position-h.position
 		if abs(v.x)<3 and abs(v.z)<3.5:
@@ -623,9 +668,9 @@ func _process(dt):
 		r.a.visible=r.cool<=0
 	target=null
 	var dist=3.1
-	for f in rocks+folk:
-		var d=f.a.position.distance_to(hero.position)
-		if f.a.visible and d<dist and (f!=folk[1] or target==null):
+	for f in frontier.shrines+rocks+folk:
+		var d=f.a.global_position.distance_to(hero.position)
+		if f.a.visible and d<dist and (not f in folk or target==null or (target in folk and not social.active(f.id))):
 			dist=d
 			target=f
 	if data.won and not choir.wave and hero.position.distance_to(choir.gate.a.position)<3.3: target=choir.gate
@@ -634,10 +679,10 @@ func _process(dt):
 	if data.won: task="E at the red gate   •   Choir clears  %d"%data.clears
 	if choir.wave: task="Sunken Choir   •   Wave %d / 3    R   Retreat"%choir.wave
 	if choir.wave and choir.warning.visible: task="MOVE   /   Leave the violet circle!"
-	status.text="%02d:%02d     •     J   Guild journal     •     %dg\nH   Flask ×%d   %.1fs      /      Kite  %s\nEdge +%d     •     Coat +%d     •     G   Call Kite"%[int(data.hour),int(data.hour*60)%60,data.gold,data.flasks,maxf(0.,heal_cd),"Party" if data.party else "Solo",data.blade,data.coat]
+	status.text="%02d:%02d    •    J  Forge    •    %dg   /   H  Flask ×%d\nTab  Map    •    N  Roster    •    F  Befriend\n%s    /    %s"%[int(data.hour),int(data.hour*60)%60,data.gold,data.flasks,("Choir" if choir.wave else (frontier.NAMES[frontier.region] if frontier.region>=0 else "Bellflower Vale")),social.NAMES[data.active-1] if data.active else "Solo"]
 	if ledger.blocked: status.text="SAVING DISABLED\n"+ledger.message+"\nCheck vale1.json before playing."
 	hud.text="BELLFLOWER     /     %s     •     HP %d\n%s\nSky ore   %d     /     Cores   %d     /     Kills   %d"%["Bellsmith" if data.quest==2 else "Wanderer",hp,task,data.ore,data.cores,data.kills]
-	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "Follow the road between the houses",max(0.,burst)]
+	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "Tab   Explore     •     N   People     •     G   Party",max(0.,burst)]
 	if "--test" in OS.get_cmdline_user_args() and not has_meta("tested"):
 		set_meta("tested",true)
 		check_game()
@@ -679,10 +724,23 @@ func check_game():
 	target=folk[0]
 	interact()
 	assert(data.quest==2)
-	target=folk[1]
-	interact()
+	assert(data.active==0)
+	social.select(1)
+	assert(not data.party)
+	social.talk(1)
+	social.talk(1)
+	assert(not social.member(1))
+	frontier.attune(frontier.shrines[0])
+	data.ore+=1
+	data.cores+=1
+	social.talk(1)
+	assert(not social.member(1))
+	social.talk(1)
+	assert(social.member(1) and not data.party)
+	hero.position=Vector3(0,0,17)
+	social.select(1)
 	assert(data.party)
-	var boss=mobs.back()
+	var boss=mobs[6]
 	hero.position=boss.home+Vector3.BACK
 	tick_enemy(boss,.016)
 	for j in 5: strike(true)
@@ -692,6 +750,7 @@ func check_game():
 		for f in folk: tick_folk(f,.03)
 		for m in mobs: tick_enemy(m,.03)
 	test_expansion()
+	test_world()
 	print("PASS roll, combo timing, quest, party, camera, combat, save, simulation")
 	get_tree().quit()
 
@@ -718,6 +777,7 @@ func test_expansion():
 	_input(e)
 	assert(journal.get_parent().visible)
 	data.ore=4
+	data.cores=4
 	data.gold=24
 	e.keycode=KEY_4
 	_input(e)
@@ -796,3 +856,58 @@ func test_expansion():
 	assert(not broken.load_into(path,{}))
 	assert(not broken.write(path,data) and FileAccess.get_file_as_string(path)=="{")
 	print("PASS guild, orders, upgrades, healing, dungeon, NPC progress, migration and save protection")
+
+func test_world():
+	hero.position=Vector3(0,0,17)
+	social.select(-1)
+	assert(not data.party and data.active==0)
+	for i in 8:
+		var site=frontier.shrines[i]
+		var before=data.gold
+		frontier.attune(site)
+		var once=data.gold
+		frontier.attune(site)
+		assert(once==data.gold and once>=before)
+		atlas.travel(i)
+		assert(hero.position.distance_to(frontier.location(i))<3)
+	atlas.travel(-1)
+	assert(data.visited==255)
+	for i in [0,2,3]:
+		social.select(i)
+		assert(data.active==0)
+		social.talk(i)
+		frontier.attune(frontier.shrines[social.SITES[i][0]])
+		data.ore+=1
+		data.cores+=1
+		social.talk(i)
+		assert(not social.member(i))
+		social.talk(i)
+		social.select(i)
+		assert(social.active(i))
+		social.select(-1)
+	for f in folk:
+		f.a.position=f.home
+		social.jobs[f.id].pause=0.
+	for step in 2400:
+		for f in folk: tick_folk(f,.1)
+		for enemy in mobs: tick_enemy(enemy,.1)
+	for i in 4:
+		assert(social.val(i,"quests")>=2 and social.level(i)>=3)
+		assert(social.val(i,"a")>=1 and social.val(i,"b")>=1)
+	social.request_meeting(2)
+	for step in 600: tick_folk(folk[2],.1)
+	assert(folk[2].a.position.distance_to(folk[2].home)<1.)
+	save()
+	var reloaded={}
+	assert(ledger.load_into(savepath,reloaded))
+	assert(reloaded.visited==255 and reloaded.npc2_friend==4 and reloaded.npc2_b>0)
+	var path="user://v03-migration-test.json"
+	var old={"schema":1,"party":true,"bond":9,"quest":2,"won":true,"ore":4,"cores":2,"kills":9}
+	var file=FileAccess.open(path,FileAccess.WRITE)
+	file.store_string(JSON.stringify(old))
+	file.close()
+	var migrated={}
+	assert(ledger.load_into(path,migrated))
+	assert(not migrated.party and migrated.active==0 and migrated.npc1_friend==0 and migrated.bond==9)
+	assert(FileAccess.file_exists(path+".v03.bak"))
+	print("PASS world travel, friendship gates, independent contracts, both branches, meetings, legacy party migration")

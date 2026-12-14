@@ -84,9 +84,10 @@ func warp(pos):
 	g.dash=0.
 	g.yaw=0.
 	g.pitch=-.22
-	var kite=g.folk[1]
+	if not g.data.active: return
+	var kite=g.folk[g.data.active-1]
 	kite.pending=null
-	if g.data.party: kite.a.position=pos+Vector3.RIGHT*2
+	kite.a.position=pos+Vector3.RIGHT*2
 
 func enter():
 	if not g.data.won or wave: return

@@ -5,9 +5,9 @@ const C=Vector2(100,100)
 const GOLD=Color("ffcd67")
 
 func point(v):
-	var origin=g.choir.CENTER if g.choir.wave else Vector3.ZERO
+	var origin=g.choir.CENTER if g.choir.wave else g.hero.position
 	var p=v-origin
-	return C+Vector2(p.x,p.z)*(6. if g.choir.wave else 3.)
+	return C+(Vector2(p.x,p.z)*(6. if g.choir.wave else 2.6)).limit_length(89)
 
 func _draw():
 	if not is_instance_valid(g): return
@@ -15,11 +15,14 @@ func _draw():
 	draw_arc(C,95,0,TAU,96,Color("efdb9b"),1.5,true)
 	draw_arc(C,74,0,TAU,96,Color("ffffff25"),1.,true)
 	if not g.choir.wave:
-		draw_line(Vector2(100,15),Vector2(100,185),Color("d8b68066"),10)
+		for site in g.frontier.shrines:
+			var loc=site.a.global_position
+			if loc.distance_to(g.hero.position)<39: draw_circle(point(loc),5,GOLD)
 		for h in g.walls:
+			if h.position.distance_to(g.hero.position)>32: continue
 			draw_rect(Rect2(point(h.position)-Vector2(8,9),Vector2(16,18)),Color("775e62"))
 		for r in g.rocks:
-			if r.a.visible: draw_circle(point(r.a.position),3.,Color.CYAN)
+			if r.a.visible and r.a.position.distance_to(g.hero.position)<34: draw_circle(point(r.a.position),3.,Color.CYAN)
 		for f in g.folk:
 			draw_circle(point(f.a.position),4.,Color("9df5ae"))
 		var goal=g.folk[0].a if g.data.quest<2 else g.choir.gate.a
@@ -27,9 +30,9 @@ func _draw():
 	else:
 		if g.choir.warning.visible:
 			draw_circle(point(g.choir.warning.global_position),27,Color("ff367781"))
-	if g.data.party: draw_circle(point(g.folk[1].a.position),4.,Color("9afad5"))
+	if g.data.active: draw_circle(point(g.folk[g.data.active-1].a.position),4.,Color("9afad5"))
 	for m in (g.choir.foes if g.choir.wave else g.mobs):
-		if m.a.visible: draw_circle(point(m.a.position),5. if m.boss or m.get("elite",false) else 3.,Color("ff7178"))
+		if m.a.visible and m.a.position.distance_to(g.hero.position)<34: draw_circle(point(m.a.position),5. if m.boss or m.get("elite",false) else 3.,Color("ff7178"))
 	var p=point(g.hero.position)
 	var forward=Vector2.UP.rotated(-g.yaw)
 	draw_circle(p,6,Color("151431"))

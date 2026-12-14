@@ -1,4 +1,4 @@
-# Echoes of the Ascendant • 0.3.0
+# Echoes of the Ascendant • 0.4.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
 ## Play
@@ -6,29 +6,54 @@ Extract the archive. In Godot 4.7.2 Standard, import project.godot and press F5.
 
 Move with WASD, look with the mouse, change camera with V and interact with E. Click for a slash. Click again during the last 0.24 seconds of recovery to queue the next cut. Chain two opposing cuts into an overhead finisher. Q sends out an area pulse every four seconds. Space rolls in your movement direction. First person dips without spinning the camera. Escape pauses.
 
-Talk to Mira at the left edge of the road. Mine two blue deposits, hunt two motes and return. Nearby kills also count. Kite can join or leave your party with E. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
+Talk to Mira at the left edge of the road. Mine two blue deposits, hunt two motes and return. Nearby kills also count. Use F to start a friendship favor. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
 
-## 0.3.0 • The Sunken Choir
+## 0.4.0 • Roads beyond Bellflower
 
-Already beat the Hollow Crown? Walk under the red gate and press **E**. New players should finish Mira’s quest first. Call Kite from town with **G**, then press **E** near Kite to invite or dismiss. The gold ring on the north-up minimap points to Mira or the gate. Cyan dots are ore, green dots are people and red dots are enemies.
+**Start solo.** Nobody joins your guild automatically. The first time a pre-0.4 save loads, the old party flag is cleared. Your existing quests, gear, Kite bond and shared Crown victory remain. New friendships, invitations and your chosen companion persist after saving.
 
-| Input | Action |
+### Befriend and recruit
+
+1. Stand near a resident and press **F** to start a personal favor. **E** handles normal services, Mira’s Bellsmith quest and world objects.
+2. Press **Tab** to find their requested destination. Press **E** at its central waystone after accepting the favor, even if you've already unlocked it.
+3. Return to that person with **one sky ore and one mote core**. Press **F** to deliver them and earn friendship. Press **F again** only if you want to invite them to your guild.
+4. Inside the Bellflower town ring, press **N** and choose **1–4** to travel with one recruited member, or **0** to go solo. **G** cycles through available members and solo. Leaving the party keeps your friendship and guild perks.
+
+Can't find someone? The map shows live positions. In **N**, press **5** for Mira, **6** for Kite, **7** for Jun or **8** for Pip to arrange a meeting. Close the menu so they can walk home. They wait there for a minute. A companion already traveling with you must be dismissed to resume independent work.
+
+### What the residents do
+
+| Resident | Favor location | Independent jobs | Skills and effects |
+| --- | --- | --- | --- |
+| Mira | Sunspire Quarry (NE) | Extract quartz, repair Ashen Keep (W) | Tempering reduces gear costs. Armorsmith blocks damage |
+| Kite | Frostwatch (N) | Scout the pass, defeat an enemy in Starfall Ruins (NW) | Pathfinder improves movement. Duelist boosts Kite’s attacks |
+| Jun | Firefly Grove (S) | Collect glowcaps, treat crews at Reedwater (SE) | Botany improves flasks. Remedies strengthens Jun’s field heals |
+| Pip_07 | Amber Bazaar (E) | Stock the market, escort grain at Windmill Downs (SW) | Appraisal adds gold per kill. Caravans raises lantern payouts |
+
+Each resident travels, works at a series of points, then returns home for credit. Kite’s ruin hunt requires a local kill. These are scripted routines. A branch gains ranks after its first, third and sixth completed contracts. Each new rank raises character level, with another level every four total contracts. Kill counts are tracked separately. Open **N** for assignments and skills.
+
+Guild perks stay active when traveling solo. Jun heals in the field only as your active companion. Kite and Pip fight alongside you. Mira provides passive benefits. Active companions pause their own contract. Other residents progress during unpaused play, including while you are inside the Choir. The simulation stops when the game closes.
+
+### Exploration and controls
+
+Press **Tab** for a north-up map. Visit the eight outer waystones on foot. **E** links a stone and grants ten gold once. On the map use **1–8** to travel to linked stones or **0** to return to Bellflower. The map is unavailable inside the dungeon. The minimap shows nearby ore in cyan, enemies in red and people in green. Its gold ring points toward Mira or the red gate.
+
+| Key | Action |
 | --- | --- |
-| J | Open or close the guild journal. Gameplay pauses while open |
-| 1 / 2 in journal | Temper your blade or coat after unlocking Bellsmith. Each has four ranks |
-| 3 / 4 in journal | Buy a healing flask or trade two ore for 12 gold. The first twelve orders light the road |
-| H | Drink a flask for 45 HP. Six-second cooldown |
-| G | Call Kite in town |
-| R | Retreat from the Choir |
+| J | Field journal, inventory and forging |
+| 1 / 2 in J | Temper blade or coat after unlocking Bellsmith |
+| 3 / 4 in J | Buy a flask or exchange two ore for gold. First twelve orders light the road |
+| H | Drink a flask. Six-second cooldown |
 | M | Toggle synthesized sound cues |
+| R | Retreat from the Choir |
 
-Each credited kill pays five gold. Fight near recruited Kite for five shared kills to grant Kite five bonus damage. The journal ranks your credited kills against the adventurers’ own finishing blows. Jun walks between the gathering grounds, market and infirmary over an eight-minute day.
+### The Sunken Choir
 
-The Choir has two waves of guards followed by the Glass Cantor. Recover 18 HP between waves. Leave the violet circle before it fills. The Cantor attacks more frequently below half health. Clearing the instance earns 45 gold, four ore and a flask. Difficulty rises for five clears. Retreat or defeat resets the waves. You keep collected loot.
+Once the Hollow Crown falls, walk under the red gate and press **E**. Defeat two waves of guards and the Glass Cantor. Recover 18 HP between waves. Leave the violet circle before it fills. The Cantor attacks more frequently below half health. Clearing the instance earns 45 gold, four ore and a flask. Difficulty rises for five clears. Retreat or defeat resets the waves. You keep collected loot.
 
 ## Saves
 
-Progress saves automatically to user://vale1.json after interactions, credited kills, purchases and every 30 seconds of gameplay. Quit normally to save NPC progress. Position, health and active dungeon waves reset on launch. The first load of an unversioned save makes a sibling vale1.json.v02.bak copy before migration. If saving is disabled, close the game, preserve the problematic file and restore a known good backup. To replay, close the game and rename that save in Godot's user data folder.
+Progress saves automatically to user://vale1.json after interactions, credited kills, purchases and every 30 seconds of gameplay. Quit normally to save NPC progress. Position, health and active dungeon waves reset on launch. The first load of an unversioned save makes a sibling vale1.json.v02.bak copy before migration. A schema-1 save from 0.3 gets a vale1.json.v03.bak copy. NPC contract stages and ranks persist, but exact walking positions and temporary meetings reset. If saving is disabled, close the game, preserve the problematic file and restore a known good backup. To replay, close the game and rename that save in Godot's user data folder.
 
 ## Get updates
 
