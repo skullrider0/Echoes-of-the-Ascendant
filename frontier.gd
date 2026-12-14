@@ -69,6 +69,7 @@ func build(world):
 		landmark(site,i)
 		for j in 8:
 			var v=pos.rotated(U,PI/8.)*rng.randf_range(.51,1.23)+Vector3(rng.randf_range(-9,9),0,rng.randf_range(-9,9))
+			if preload("res://estates.gd").reserved(v): continue
 			add(g,v+U*1.6,Vector3(.44,3.2,.44),"64494e",3)
 			add(g,v+U*4,Vector3(4.7,5,4.7),COLORS[i],1)
 		# Destination sign visible on the approach.

@@ -1,4 +1,4 @@
-# Echoes of the Ascendant • 0.5.0
+# Echoes of the Ascendant • 0.6.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
 ## Play
@@ -7,6 +7,50 @@ Extract the archive. In Godot 4.7.2 Standard, import project.godot and press F5.
 Move with WASD, look with the mouse, change camera with V and interact with E. Click for a slash. Click again during the last 0.24 seconds of recovery to queue the next cut. Chain two opposing cuts into an overhead finisher. Q sends out an area pulse every four seconds. Space rolls in your movement direction. First person dips without spinning the camera. Escape pauses.
 
 Talk to Mira at the left edge of the road. Mine two blue deposits, hunt two motes and return. Nearby kills also count. Use F to start a friendship favor. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
+
+## 0.6.0 • Homesteads
+
+Press **P** to manage property. **Left / Right** cycles plots. **Tab** switches between land and farming while this menu is open. The map marks each plot with a square. You can also walk to the sign at the south end of a plot and press **E**.
+
+| Plot | Deed | Rent per minute per cottage tier |
+| --- | --- | --- |
+| Honeyfield | 35 gold | 3 gold |
+| Orchard Hill | 75 gold | 6 gold |
+| Moonrise Vale | 120 gold | 9 gold |
+
+### First harvest
+
+1. Earn 35 gold. One option is to gather six sky ore and fill three lantern orders with J then 4 three times.
+2. Open P on Honeyfield. Press **1** to review the deed, then **Enter** to buy. Each deed includes two beds and two seeds of each crop.
+3. Press **Tab** and **1** to select wheat. Press **0** to visit. Walk north from the sign toward a raised bed on the right.
+4. Press **E** to plant, then **E** again to water. Watering is needed only once. Close menus and play for 45 seconds. Press **E** at the ripe crop to harvest. Crops never wither.
+5. Use your harvest at the kitchen or sell it after constructing a farm shop. Harvesting raises Farming to a maximum of Lv 10. Base yield is three, with one extra at Lv 3, another at Lv 6 and one more while Harvest Pie is active.
+
+| Farming page | Seed | Base growth | Sale per item |
+| --- | --- | --- | --- |
+| 1 | Wheat | 45s | 3g |
+| 2 | Berry | 65s | 4g |
+| 3 | Herb | 75s | 5g |
+| 4 | Mushroom | 90s | 6g |
+
+**5** buys four selected seeds for four gold. **6** sells one selected ingredient from the shared pack through the selected property's shop. The page lists crops and times for each bed. The selected seed is shared between plots and defaults to wheat on launch.
+
+### Construction crews
+
+On the land page use **2** to choose Ren (5g, normal speed), Tala (12g, 1.6×) or Orrin (24g, 2.5×). The listed total includes the contractor fee. Select a project, then **Enter** to pay once and start construction. Any other key cancels the quote before payment. A hired builder stays on site until completion. Each builder and each property can handle one project at a time, so different crews can work in parallel.
+
+| Land page | Action |
+| --- | --- |
+| 3 | Build a rental cottage or upgrade it through tier 3. Each tier adds the plot's base rent |
+| 4 | Expand from two to six beds |
+| 5 | Add a spring well that automatically waters existing and future crops |
+| 6 | Build a farm shop for produce sales |
+| 7 | Build a greenhouse after expanding. Growth speed doubles |
+| 8 | Cycle through four roof colors for free |
+| 9 | Collect accrued rent. Each plot holds up to 300 gold |
+| 0 | Travel to the selected owned plot outside the Choir |
+
+Construction, crops and rent advance during unpaused gameplay, including time spent away from the plot. Closing the game stops these timers. Cottages have exteriors and earn rent. Interiors and tenant simulation are not yet implemented.
 
 ## 0.5.0 • Hearth and Hammer
 
@@ -94,7 +138,7 @@ Once the Hollow Crown falls, walk under the red gate and press **E**. Defeat two
 
 ## Saves
 
-A 0.4 save gets a vale1.json.v04.bak backup on first migration. Inventory, permanent equipment, professions, completed orders and remaining meal effect time persist. Tracking, cooldowns and patch depletion reset on launch.
+An existing 0.5 save gets a vale1.json.v05.bak copy before migration. Deeds, construction time, worker assignments, uncollected rent, seeds and bed states persist. A 0.4 save gets a vale1.json.v04.bak backup on first migration. Inventory, permanent equipment, professions, completed orders and remaining meal effect time persist. Tracking, cooldowns and patch depletion reset on launch.
 
 Progress saves automatically to user://vale1.json after interactions, credited kills, purchases and every 30 seconds of gameplay. Quit normally to save NPC progress. Position, health and active dungeon waves reset on launch. The first load of an unversioned save makes a sibling vale1.json.v02.bak copy before migration. A schema-1 save from 0.3 gets a vale1.json.v03.bak copy. NPC contract stages and ranks persist, but exact walking positions and temporary meetings reset. If saving is disabled, close the game, preserve the problematic file and restore a known good backup. To replay, close the game and rename that save in Godot's user data folder.
 

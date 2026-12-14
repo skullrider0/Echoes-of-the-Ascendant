@@ -155,6 +155,7 @@ func panel(x,y,w,h,color):
 	return l
 
 var radar=preload("res://radar.gd").new()
+var estates=preload("res://estates.gd").new()
 var trades=preload("res://trades.gd").new()
 var frontier=preload("res://frontier.gd").new()
 var social=preload("res://social.gd").new()
@@ -286,6 +287,7 @@ func _ready():
 	add_child(atlas)
 	atlas.hide()
 	trades.build(self)
+	estates.build(self)
 	journal=panel(200,62,880,596,"fff1cc")
 	journal.get_parent().color=Color("0b1325fc")
 	journal.get_parent().hide()
@@ -312,6 +314,9 @@ func _notification(what):
 
 func interact():
 	if target==null or choir.wave: return
+	if target in estates.objects:
+		estates.use(target)
+		return
 	if target in trades.objects:
 		trades.use(target)
 		return
@@ -354,6 +359,9 @@ func interact():
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if estates.opened():
+			estates.handle(e.keycode)
+			return
 		if trades.opened():
 			trades.handle(e.keycode)
 			return
@@ -391,6 +399,9 @@ func _input(e):
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
+		if e.keycode==KEY_P:
+			estates.open()
+			return
 		if e.keycode==KEY_B:
 			trades.open(0)
 			return
@@ -449,7 +460,7 @@ func _input(e):
 			roll_yaw=atan2(-dodge.x,-dodge.z)
 		if e.keycode==KEY_Q and burst<=0 and cd<=0 and dash<=1.1-ROLL:
 			begin_cut(true)
-	if paused or journal.get_parent().visible or atlas.visible or trades.opened(): return
+	if paused or journal.get_parent().visible or atlas.visible or trades.opened() or estates.opened(): return
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.003
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
@@ -640,7 +651,7 @@ func _process(dt):
 	if trades.opened():
 		trades.animate_meter(dt)
 		return
-	if journal.get_parent().visible or atlas.visible: return
+	if journal.get_parent().visible or atlas.visible or estates.opened(): return
 	if paused:
 		hint.text="Paused   /   Esc to resume"
 		return
@@ -649,6 +660,7 @@ func _process(dt):
 	time_of_day(dt)
 	frontier.tick(dt)
 	trades.tick(dt)
+	estates.tick(dt)
 	radar.queue_redraw()
 	heal_cd-=dt
 	cd-=dt
@@ -687,7 +699,7 @@ func _process(dt):
 		r.a.visible=r.cool<=0
 	target=null
 	var dist=3.1
-	for f in frontier.shrines+rocks+trades.objects+folk:
+	for f in estates.objects+frontier.shrines+rocks+trades.objects+folk:
 		var d=f.a.global_position.distance_to(hero.position)
 		if f.a.visible and d<dist and (not f in folk or target==null or (target in folk and not social.active(f.id))):
 			dist=d
@@ -701,7 +713,7 @@ func _process(dt):
 	status.text="%02d:%02d    •    B  Trades    •    %dg   /   H  Flask ×%d\nTab  Map    •    N  Roster    •    F  Befriend\n%s    /    %s"%[int(data.hour),int(data.hour*60)%60,data.gold,data.flasks,("Choir" if choir.wave else (frontier.NAMES[frontier.region] if frontier.region>=0 else "Bellflower Vale")),social.NAMES[data.active-1] if data.active else "Solo"]
 	if ledger.blocked: status.text="SAVING DISABLED\n"+ledger.message+"\nCheck vale1.json before playing."
 	hud.text="BELLFLOWER     /     %s     •     HP %d\n%s\nSky ore   %d     /     Cores   %d     /     Kills   %d"%["Bellsmith" if data.quest==2 else "Wanderer",hp,task,data.ore,data.cores,data.kills]
-	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "B   Field book    •    J   Gear    •    G   Party",max(0.,burst)]
+	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "P   Land & farm    •    J   Gear    •    G   Party",max(0.,burst)]
 	if "--test" in OS.get_cmdline_user_args() and not has_meta("tested"):
 		set_meta("tested",true)
 		check_game()
@@ -771,6 +783,7 @@ func check_game():
 	test_expansion()
 	test_world()
 	test_trades()
+	test_estates()
 	print("PASS roll, combo timing, quest, party, camera, combat, save, simulation")
 	get_tree().quit()
 
@@ -1003,3 +1016,100 @@ func test_trades():
 		trades.set_track(key)
 		assert(trades.nearest()!=null)
 	print("PASS gathering, regrowth, smithy, timed strikes, hunting, cooking, effects, orders, tracking and save reload")
+
+func test_estates():
+	var land=estates
+	var e=InputEventKey.new()
+	e.pressed=true
+	e.keycode=KEY_P
+	_input(e)
+	assert(land.opened())
+	data.gold=0
+	land.handle(KEY_1)
+	land.handle(KEY_ENTER)
+	assert(not land.val(0,"owned"))
+	data.gold=2000
+	data.wood=60
+	data.ingot=20
+	land.handle(KEY_1)
+	land.handle(KEY_ESCAPE)
+	assert(data.gold==2000)
+	land.handle(KEY_1)
+	land.handle(KEY_ENTER)
+	assert(land.val(0,"owned") and data.gold==1965 and data.seed_wheat==2)
+	land.handle(KEY_0)
+	assert(not land.opened() and hero.position.distance_to(land.POS[0])<8)
+	var bed=land.plots[0].beds[0]
+	hero.position=bed.a.position
+	target=bed
+	interact()
+	land.tick(12.)
+	assert(land.val(0,"age0")==0 and data.seed_wheat==1)
+	interact()
+	land.tick(46.)
+	assert(bed.phase==3)
+	var wheat=data.wheat
+	interact()
+	assert(data.wheat==wheat+3 and data.farming==1)
+	land.purchase(1,0,1)
+	land.purchase(2,0,2)
+	land.purchase(0,1,0)
+	assert(data.wood==57 and land.busy(0)==0)
+	var gold=data.gold
+	land.purchase(1,1,0)
+	land.purchase(0,2,2)
+	assert(data.gold==gold and data.wood==57 and land.busy(2)<0)
+	land.purchase(1,2,1)
+	land.purchase(2,3,2)
+	land.tick(.1)
+	assert(land.workers[0].visible and land.workers[1].visible and land.workers[2].visible)
+	land.tick(51.)
+	assert(land.val(0,"house")==1 and land.count(1)==6 and land.val(2,"well")==1)
+	land.tick(60.)
+	assert(land.val(0,"rent")==3)
+	land.open()
+	gold=data.gold
+	land.handle(KEY_9)
+	land.handle(KEY_9)
+	assert(data.gold==gold+3)
+	land.handle(KEY_8)
+	assert(land.val(0,"tile")==1)
+	land.handle(KEY_TAB)
+	land.handle(KEY_4)
+	land.handle(KEY_5)
+	assert(data.seed_cap==10)
+	land.close()
+	land.use(land.plots[2].beds[1])
+	assert(land.val(2,"wet1")==1)
+	land.purchase(2,2,1)
+	land.tick(24.)
+	land.purchase(2,5,2)
+	land.tick(37.)
+	assert(land.val(2,"glass")==1)
+	land.tick(15.)
+	assert(land.plots[2].beds[1].phase==3)
+	land.use(land.plots[2].beds[1])
+	land.purchase(2,4,1)
+	land.tick(43.)
+	land.current=2
+	land.open()
+	land.handle(KEY_TAB)
+	gold=data.gold
+	var caps=data.cap
+	land.handle(KEY_6)
+	assert(data.cap==caps-1 and data.gold==gold+6)
+	land.close()
+	land.purchase(0,1,0)
+	land.tick(101.)
+	land.purchase(0,1,2)
+	land.tick(61.)
+	assert(land.val(0,"house")==3)
+	land.purchase(0,1,1)
+	assert(land.val(0,"job")==0)
+	land.tick(3600.)
+	assert(land.val(0,"rent")==300)
+	var restored={}
+	save()
+	assert(ledger.load_into(savepath,restored))
+	assert(restored.lot0_house==3 and restored.lot2_glass==1 and restored.farming==2)
+	print("PASS deeds, confirmations, paid crews, construction, rent, crops, irrigation, greenhouse, sales and save reload")

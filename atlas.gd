@@ -36,6 +36,11 @@ func _draw():
 		for k in g.trades.PATCHES[i]:
 			if not resources.has(g.trades.title(k)): resources.append(g.trades.title(k))
 		label(Vector2(895,140+i*29),", ".join(resources)+"   /   "+g.trades.title(g.trades.GAME[i]),col,14)
+	for i in 3:
+		var lot=project(g.estates.POS[i])
+		var c=GOLD if g.estates.val(i,"owned") else PALE
+		draw_rect(Rect2(lot-Vector2(5,5),Vector2(10,10)),c)
+		label(lot+Vector2(-37,21),g.estates.LOTS[i],c,13)
 	label(C+Vector2(-66,28),"0   Bellflower",GOLD)
 	for i in 4:
 		var f=g.folk[i]
@@ -48,7 +53,7 @@ func _draw():
 	label(Vector2(678,62),"TRAVEL    /    Tab closes",GOLD,23)
 	label(Vector2(678,98),"0   Return to Bellflower     •     1–8   Travel to a linked stone")
 	label(Vector2(678,379),"PEOPLE    /    N opens their skill trees",GOLD,19)
-	label(Vector2(678,591),"Gold   Linked    •    B outside map   Track gathering and hunts")
+	label(Vector2(678,591),"Squares   Land    •    P   Properties    •    B   Gathering")
 	label(Vector2(678,633),note if note!="" else "Press E at each waystone to unlock it.",GOLD)
 
 func travel(i):

@@ -4,6 +4,13 @@
 
 No pending changes recorded.
 
+## 0.6.0 — 2026-12-14
+
+- Added a P property menu, three deeds and three named contractors with separate fees and work speeds.
+- Added visible construction sites, three cottage tiers, roof colors, rent collection, garden expansions, wells, farm shops and greenhouses.
+- Added four farm crops, planting, watering, growth, sales and farming ranks. Produce shares the existing cooking inventory.
+- Added a 0.5 migration backup. Headless purchase, crop, sale, rent and restart scenarios passed. Live visual testing is pending.
+
 ## 0.5.0 — 2026-12-14
 
 - Added a village smithy and kitchen, seven forge recipes, optional timed smelting, five dishes and four rotating supply orders.

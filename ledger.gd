@@ -12,6 +12,7 @@ func fail(reason):
 
 func load_into(path,state):
 	state.merge(EXTRA)
+	preload("res://estates.gd").defaults(state)
 	preload("res://trades.gd").defaults(state)
 	preload("res://social.gd").defaults(state)
 	if not FileAccess.file_exists(path): return true
@@ -33,6 +34,10 @@ func load_into(path,state):
 			if key!="hour":
 				if value!=floor(value): return fail("Invalid count in save.")
 				obj[key]=int(value)
+	if not preload("res://estates.gd").valid(obj): return fail("Unsupported property save.")
+	if obj.has("trade_version") and not obj.has("estate_version"):
+		if not FileAccess.file_exists(path+".v05.bak") and DirAccess.copy_absolute(path,path+".v05.bak")!=OK:
+			return fail("Property backup failed.")
 	if not preload("res://trades.gd").valid(obj): return fail("Unsupported trades save.")
 	if obj.has("social_version") and not obj.has("trade_version"):
 		if not FileAccess.file_exists(path+".v04.bak") and DirAccess.copy_absolute(path,path+".v04.bak")!=OK:

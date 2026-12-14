@@ -32,9 +32,10 @@ git switch -c feature/kite-memory
 | radar.gd and atlas.gd | Local minimap, regional positions and travel |
 | social.gd | Membership, favor gates, companion choice, job routing and ranks |
 | frontier.gd | Eight destinations, waystones and regional spawns |
+| estates.gd and estate_art.gd | Deeds, contracts, timed farming, property panels and site meshes |
 | trades.gd | Field book, gathering, animal movement, recipes, meal effects and orders |
 | field_art.gd | Station, supply and wildlife geometry |
-| vale.gd, check_game, test_expansion, test_world and test_trades | Headless progression scenarios |
+| vale.gd, check_game, test_expansion, test_world, test_trades and test_estates | Headless progression scenarios |
 
 Extract systems incrementally as they grow. For example, separate save loading and validation before expanding NPC memory. Keep existing behavior covered during each move.
 
@@ -46,7 +47,7 @@ Use Godot 4.7.2 Standard from the repository root.
 godot --headless --quit-after 6 -- --test
 ```
 
-Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all four PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
+Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all five PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
 
 For a manual pass, back up your normal save and move it aside first.
 
@@ -64,7 +65,11 @@ For a manual pass, back up your normal save and move it aside first.
 
 - Check all B pages on a desktop, track each species, test changes to movement near houses, verify the smithy timing marker and kitchen text. Confirm that eating food works in the dungeon. Check both a miss and a perfect smelt.
 
+- Inspect plot signs, travel arrivals, bed selection, scaffolding, finished cottages and roof colors in both camera modes. Hire different crews on two sites. Exit during construction and crop growth, restart and check that materials were charged only once.
+
 ## Save compatibility
+
+estate_version 1 stores fields prefixed lot0 through lot2, shared seed counts and farming harvests. Worker and project IDs are one-based with zero for idle. Check estates.gd defaults and validation before adding projects or changing caps. Progress uses whole active-play seconds. First load of a trades-era save creates a .v05.bak sibling.
 
 trade_version 1 adds flat numeric keys via trades.gd defaults. Values are initialized before ledger validation. A social_version save without trade_version gets a .v04.bak backup. Keep the meal IDs stable because buff stores the one-based index and remaining stores whole seconds.
 

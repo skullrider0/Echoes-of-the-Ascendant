@@ -15,6 +15,10 @@ func _draw():
 	draw_arc(C,95,0,TAU,96,Color("efdb9b"),1.5,true)
 	draw_arc(C,74,0,TAU,96,Color("ffffff25"),1.,true)
 	if not g.choir.wave:
+		for obj in g.estates.objects:
+			if obj.a.visible and obj.a.position.distance_to(g.hero.position)<34:
+				var col=GOLD if obj.bed<0 else Color("a4e46d" if obj.phase==3 else "bb866a")
+				draw_rect(Rect2(point(obj.a.position)-Vector2(2,2),Vector2(4,4)),col)
 		for site in g.frontier.shrines:
 			var loc=site.a.global_position
 			if loc.distance_to(g.hero.position)<39: draw_circle(point(loc),5,GOLD)
