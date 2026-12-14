@@ -3,9 +3,9 @@ extends RefCounted
 const MAP=preload("res://frontier.gd")
 const SUPPLIES=["iron","coal","wood","herb","berry","wheat","cap","salt"]
 const PATCHES=[
-	["iron","herb","berry"],["iron","coal","iron"],["wheat","salt","berry"],
-	["salt","herb","wood"],["cap","herb","berry"],["wheat","wood","wheat"],
-	["coal","iron","wood"],["cap","coal","salt"]]
+	["wood","cap","berry"],["salt","coal","coal"],["wheat","salt","berry"],
+	["salt","cap","wood"],["cap","herb","berry"],["wheat","wood","wheat"],
+	["coal","salt","wood"],["cap","coal","salt"]]
 const GAME=["stag","boar","hare","boar","stag","hare","boar","stag"]
 const MEALS=["bread","skewer","soup","stew","pie"]
 const LABELS={"cap":"mushroom","ore":"sky ore","cores":"core","pick":"Miner’s pick","sickle":"Gatherer’s sickle","boots":"Trail boots","guard":"Steel lining","prism":"Starsteel charm","bread":"Berry bread","skewer":"Roast skewer","soup":"Forest soup","stew":"Hunter’s stew","pie":"Harvest pie"}
@@ -37,6 +37,10 @@ var track=""
 var clock=0.
 var readout
 var meal_cd=0.
+var busy=0.
+var total=0.
+var job=-1
+var cards=preload("res://workshop.gd").new()
 var hammer
 var marker
 var sweet_spot
@@ -78,6 +82,8 @@ func build(world):
 	book.get_parent().color=Color("0b1828fc")
 	book.add_theme_font_size_override("font_size",18)
 	book.get_parent().hide()
+	cards.trades=self
+	book.get_parent().add_child(cards)
 	hammer=ColorRect.new()
 	book.get_parent().add_child(hammer)
 	hammer.color=Color("633544")
@@ -105,11 +111,16 @@ func build(world):
 		var origin=MAP.location(i)
 		for j in 6:
 			var offset=Vector3((j%3-1)*5.5+1,0,7+5*int(j/3.))
-			spawn_patch(art,origin+offset,PATCHES[i][j%3])
+			spawn_patch(art,origin+offset.rotated(Vector3.UP,-PI*i/4.),PATCHES[i][j%3])
 		for side in [-1,1]:
-			spawn_game(art,origin+Vector3(11*side,0,7),GAME[i])
-	for row in [[-5,20,"wood"],[5,21,"berry"],[-5,24,"iron"],[5,25,"wheat"],[-5,27,"coal"],[4,29,"herb"]]:
+			spawn_game(art,origin+Vector3(11*side,0,7).rotated(Vector3.UP,-PI*i/4.),GAME[i])
+	for row in [[-5,20,"wood"],[5,21,"berry"],[5,25,"wheat"],[-5,27,"coal"]]:
 		spawn_patch(art,Vector3(row[0],0,row[1]),row[2])
+	for j in 8:
+		var dir=Vector3.FORWARD.rotated(Vector3.UP,j*PI/4.)
+		spawn_game(art,g.mine.MEADOW+dir*7,"stag")
+		spawn_patch(art,g.mine.GROVE+dir*6,"herb")
+		spawn_patch(art,g.mine.GROVE+dir*8.6,"cap")
 	spawn_game(art,Vector3(-9,0,30),"hare")
 	spawn_game(art,Vector3(9,0,31),"hare")
 
@@ -159,7 +170,10 @@ func ingredients(cost):
 	for k in cost: words.append("%d %s"%[cost[k],title(k)])
 	return " + ".join(words)
 
-func craft(kind,i):
+func seconds(kind,i):
+	return 1.2+i*.27 if kind==1 else 1.5+i*.35
+
+func craft(kind,i,timed=false):
 	var rows=FORGE if kind==1 else COOK
 	if i<0 or i>=rows.size(): return
 	if not near_station(kind-1):
@@ -178,6 +192,12 @@ func craft(kind,i):
 		if d[k]<cost[k]: missing[k]=cost[k]-d[k]
 	if not missing.is_empty():
 		note="Missing   /   "+ingredients(missing)
+		return
+	if timed:
+		job=i
+		total=seconds(kind,i)
+		busy=total
+		note=""
 		return
 	for k in cost: d[k]-=cost[k]
 	var output=2 if item=="coal" or (kind==2 and rank("cook")>=4) else 1
@@ -280,10 +300,11 @@ func tick(dt):
 			var dir=posmod(roundi(atan2(offset.x,-offset.z)*4/PI),8)
 			msg+="   •   %s   %s   %dm"%[title(track),MAP.DIR[dir],roundi(offset.length())]
 		else: msg+="   •   "+title(track)+" returning soon"
-	readout.get_parent().visible=msg!=""
+	readout.get_parent().hide()
 	readout.text=msg
 
 func nearest():
+	if track=="iron": return g.mine.entrance
 	var best=INF
 	var found=null
 	for node in animals if track in GAME else objects:
@@ -313,6 +334,14 @@ func smith_trial():
 	note="Space   /   Hit the green zone for a bonus ingot. Esc cancels without cost."
 
 func animate_meter(dt):
+	if busy>0:
+		busy=maxf(0,busy-dt)
+		if busy==0:
+			craft(page,job)
+			job=-1
+			refresh()
+		cards.queue_redraw()
+		return
 	if not hammer.visible: return
 	stroke+=dt
 	marker.position=Vector2(880*pingpong(stroke*1.14,1.)-3,-4)
@@ -331,6 +360,13 @@ func close():
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func handle(key):
+	if busy>0:
+		if key in [KEY_ESCAPE,KEY_B]:
+			busy=0.
+			job=-1
+			note="Canceled. No ingredients spent."
+			refresh()
+		return
 	if hammer.visible:
 		if key==KEY_SPACE:
 			var perfect=absf(marker.position.x+3-440)<=sweet_spot.size.x*.5
@@ -362,7 +398,7 @@ func handle(key):
 			else: set_track("")
 		1,2:
 			if page==1 and i==7: smith_trial()
-			else: craft(page,i)
+			else: craft(page,i,true)
 		3: eat(i)
 		4:
 			if i<3: set_track(["hare","stag","boar"][i])
@@ -397,41 +433,5 @@ func inventory(keys):
 	return "    ".join(words)
 
 func refresh():
-	var rows=["FIELD BOOK     /     "+["GATHERING","BLACKSMITHING","COOKING","MEAL PACK","HUNTING & ORDERS"][page]+"     •     %d / 5       ←  →   Change page       B   Close"%(page+1),
-		"Gather Lv %d     /     Hunt Lv %d     /     Smith Lv %d     /     Cook Lv %d     •     %dg"%[rank("gather"),rank("hunt"),rank("smith"),rank("cook"),d.gold],
-		"",inventory(SUPPLIES.slice(0,5)),inventory(["wheat","cap","salt","meat","hide","ingot","ore","cores"])," "]
-	match page:
-		0:
-			rows.append("Choose a number to track the nearest supply. 9 clears tracking. E harvests.")
-			for i in 8:
-				var places=[]
-				for j in 8:
-					if SUPPLIES[i] in PATCHES[j]: places.append(MAP.NAMES[j])
-				rows.append("%d    %-17s  %s"%[i+1,title(SUPPLIES[i]),", ".join(places)])
-			rows.append("Bellflower starter trail   /   Walk south past the smithy for wood, iron, coal and crops.")
-		1,2:
-			var recipes=FORGE if page==1 else COOK
-			rows.append("Choose a number to craft." if near_station(page-1) else "Preview only   /   Stand beside the "+stations[page-1].title+" to craft.")
-			for i in recipes.size():
-				var r=recipes[i]
-				var suffix="Equipped" if r[0] in TOOLS and d[r[0]] else r[2]
-				rows.append("%d    %s     /     %s     •     %s"%[i+1,title(r[0]),ingredients(r[1]),suffix])
-			rows.append("8    Precision smelt    /    Time your strike to double the ingot yield." if page==1 else "Cook Lv 4 doubles portions. Next page to eat.")
-		3:
-			rows.append("Choose a meal to eat anywhere. Timed effects replace each other. Bread only heals.")
-			for i in MEALS.size():
-				rows.append("%d    %s ×%d     /     %s"%[i+1,title(MEALS[i]),d[MEALS[i]],BENEFITS[i]])
-			rows.append("Meal duration   %ds     /     Eating cooldown   %ds"%[90+10*(rank("cook")-1),ceili(meal_cd)])
-			if d.buff: rows.append("Active   /   "+title(MEALS[d.buff-1])+"   %ds"%d.remaining)
-		4:
-			rows.append("Track game   /   1  Hare      2  Stag      3  Boar      4  Clear")
-			rows.append("Hare     •   South of Bellflower, Amber Bazaar, Windmill Downs")
-			rows.append("Stag     •   Frostwatch, Firefly Grove, Starfall Ruins")
-			rows.append("Boar     •   Sunspire Quarry, Reedwater, Ashen Keep")
-			rows.append("Use your normal attacks. Meat and hides go straight to the pack.")
-			rows.append("")
-			rows.append("Village order %d   /   5   Deliver for 25 gold"%(d.deliveries+1))
-			rows.append(["Mira   •   2 ingots","Jun   •   2 berry breads","Pip   •   2 hides and 2 meat","Kite   •   1 forest soup and 1 roast skewer"][d.deliveries%4])
-	rows.append("")
-	rows.append(note if note!="" else "Town   /   Smithy west of spawn     •     Kitchen east of spawn     •     Tab opens the map outside this book.")
-	book.text="\n".join(rows)
+	book.text=""
+	cards.queue_redraw()

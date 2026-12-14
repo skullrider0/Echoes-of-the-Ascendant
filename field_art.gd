@@ -48,10 +48,7 @@ func patch(v,key):
 				make(p,Vector3(.68,.24+i*.14,0),Vector3(.34,.1,.34),"db9767",3).rotation.z=PI*.5
 		"iron","coal","salt":
 			var ore={"iron":"e79669","coal":"26213a","salt":"e0faff"}[key]
-			make(p,U*.34,Vector3(1.53,.78,1.31),"645d63",1)
-			for i in 5:
-				var a=i*1.25
-				make(p,Vector3(.46*cos(a),.64,.46*sin(a)),Vector3(.43,.75,.43),ore,3).rotation.z=cos(a)*.51
+			preload("res://geology.gd").deposit(p,ore)
 		"cap":
 			for i in 3:
 				var base=Vector3(sin(i*2.1)*.35,.21+i*.06,cos(i*2.1)*.35)

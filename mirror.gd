@@ -12,6 +12,7 @@ var choice=0
 var angle=PI
 var zoom=false
 var typing=false
+var intro=false
 var equipped=[]
 
 
@@ -60,7 +61,7 @@ func sync(force=false):
 	old.hide()
 	old.queue_free()
 	g.trail.clear()
-	var cuff=g.hand.get_child(g.hand.get_child_count()-1)
+	var cuff=g.hand.get_child(9)
 	cuff.mesh.material.albedo_color=Color("b1c7d6" if g.data.guard else (Design.COATS[g.data.look14] if not g.data.coat else ["","7f5b4c","455980","628687","54388b"][g.data.coat]))
 
 func opened():
@@ -76,9 +77,16 @@ func open():
 	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 	rebuild()
 
+func finish_intro():
+	if intro:
+		intro=false
+		g.data.introduced=true
+		g.save()
+		g.menu_ui.tutorial()
+
 func close():
 	screen.get_parent().hide()
-	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+	Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if g.menu_ui.guide>=0 else Input.MOUSE_MODE_CAPTURED
 	if preview!=null:
 		preview.queue_free()
 		preview=null
@@ -110,7 +118,7 @@ func refresh():
 		lines.append(("◆   " if i==choice else "      ")+Design.FIELDS[i]+"    /    "+Design.OPTIONS[i][idx])
 	lines.append("Type a name, then press Enter." if typing else "↑ ↓   Select    ← →   Change    Q / E   Turn    Tab   Zoom")
 	lines.append("Esc   Return to options" if typing else "Enter   Save look          Esc   Discard")
-	screen.text="\n".join(lines)
+	screen.text=""
 
 func handle(event):
 	var key=event.keycode
@@ -126,11 +134,14 @@ func handle(event):
 		return
 	match key:
 		KEY_N: typing=true
-		KEY_ESCAPE: close()
+		KEY_ESCAPE:
+			finish_intro()
+			close()
 		KEY_ENTER,KEY_KP_ENTER:
 			for i in Design.FIELDS.size(): g.data["look"+str(i)]=draft["look"+str(i)]
 			g.data.adventurer_name=draft.adventurer_name
 			sync(true)
+			finish_intro()
 			g.save()
 			close()
 		KEY_UP,KEY_DOWN: choice=posmod(choice+(1 if key==KEY_DOWN else -1),Design.FIELDS.size())

@@ -1,6 +1,6 @@
 extends RefCounted
 
-const CENTER=Vector3(-200,0,0)
+const CENTER=Vector3(-650,0,0)
 const U=Vector3.UP
 const NAMES=["Nell","Bram","Sora","Tavi"]
 const TITLES=["Baker","Carpenter","Herbalist","Innkeeper"]

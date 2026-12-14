@@ -223,7 +223,9 @@ func change(refund):
 func handle(k):
 	note=""
 	match k:
-		KEY_T,KEY_ESCAPE: hide()
+		KEY_T,KEY_ESCAPE:
+			hide()
+			Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 		KEY_Q: page=(page+14)%15
 		KEY_E: page=(page+1)%15
 		KEY_LEFT: cursor=(cursor+24)%25

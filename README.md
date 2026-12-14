@@ -1,4 +1,4 @@
-# Echoes of the Ascendant • 0.10.0
+# Echoes of the Ascendant • 0.11.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
 ## Play
@@ -6,7 +6,33 @@ Extract the archive. In Godot 4.7.2 Standard, import project.godot and press F5.
 
 Move with WASD, look with the mouse, change camera with V and interact with E. Click for a slash. Click again during the last 0.24 seconds of recovery to queue the next cut. Chain two opposing cuts into an overhead finisher. Q sends out an area pulse every four seconds. Space rolls in your movement direction. First person dips without spinning the camera. Escape pauses.
 
-Talk to Mira at the left edge of the road. Mine two blue deposits, hunt two motes and return. Nearby kills also count. Use F to start a friendship favor. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
+Talk to Mira at the left edge of the road. Mine two blue deposits, defeat two slimes and return. Nearby kills also count. Use F to start a friendship favor. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
+
+## 0.11.0 • First steps in Bellflower
+
+The first launch after updating opens the character editor, including for existing saves. Click **Save** or **Keep existing** to start the four-page tutorial. Press **F1** to replay it.
+
+**Middle-click or Esc** opens the main menu. Click the menu you want, then click tabs, cards, rows and actions. Right-click to back out or cancel a pending confirmation. Older keyboard shortcuts remain available. Character names still use text input. Hold **Shift** to sprint.
+
+| Place | Directions from the starting village | Activity |
+| --- | --- | --- |
+| Hartfield | South, slightly east | Eight stags roam the meadow. Track a stag in Hunting |
+| Glasswind Plains | North, slightly west | Hunt dew slimes for cores |
+| Fernwood | West | Look for herbs and mushrooms under the canopy |
+| Copperlight Mine | East, just south of the guild road | Break iron seams with a pickaxe |
+
+### Your first iron
+
+1. Open **Field book → Gather → Iron**, close the book and follow the pink minimap ring east. Approach the timber arch and press **E**.
+2. A loaner pick equips automatically. Walk to a wall, turn toward a gold-flecked rock until the seam prompt appears, then click three times, letting each swing land. Broken sections return after 75 seconds in play. Break two sections and leave with **R**.
+3. Gather coal by the south road in Bellflower. Go to the smithy beside Mira, press **E** and click the ingot. An ordinary recipe spends ingredients when the timer finishes. Cancel during the timer to keep them. Precision smelting has a separate strike meter.
+4. Two ingots and two wood make the permanent miner’s pick. It breaks a seam in two swings and increases yield. Blue sky ore is a different resource used by Mira.
+
+### Exploring
+
+The overworld has a 474 m movement radius. The four towns and cities lie about 198 m from the center, with eight waystones 428 m out. The map shows both rings. A discovered waystone permits quick return visits. Watch for the wind-up before a golem swings, a bat dives or a vampire lunges. Vampires recover four HP on a damaging hit.
+
+At a blue diamond, press **E** to enter the public hall. Walk to the counter and press **E** to speak to the registrar. Click **Quests** to accept or claim work. **Services** spends public points. **R** exits the building. The 13 branches share an interior layout. Personal guild halls still require recruiting and construction.
 
 ## 0.10.0 • Skills and discoveries
 
@@ -18,17 +44,17 @@ The two Discoveries pages show progress toward 50 additional secrets. Press Ente
 
 ## 0.9.0 • Adventurers’ Guild and character creation
 
-Start on the ground in Bellflower. Press **C** to customize your character or **K** to inspect your public guild card. To find the first staffed counter, walk up the road from spawn toward the red gate. Look right beside the road for a teal canopy with a gold diamond. The minimap marks nearby desks with blue diamonds.
+Start on the ground in Bellflower. Press **C** to customize your character or **K** to inspect your public guild card. To find the first staffed counter, walk up the road from spawn toward the red gate. Look right beside the road for the teal-roofed guild building with two gold diamonds. The minimap marks nearby desks with blue diamonds.
 
 ### Public contracts
 
-You have an adventurer card from the start. No private guild, deed, recruitment or membership fee is required. There are staffed branches in Bellflower, Sunstead, Briarwick, Highglass and Tidecross. Every outer region also has a contract board near its waystone. All thirteen locations share your card.
+You have an adventurer card from the start. No private guild, deed, recruitment or membership fee is required. There are staffed branches in Bellflower, Sunstead, Briarwick, Highglass and Tidecross. Every outer region also has a public hall near its waystone. All thirteen locations share your card.
 
-1. Stand near the counter or board and press **E**. Choose **1** for monster defeats, **2** for gathering, **3** for hunting, **4** for smithing, **5** for cooking or **6** for farming. The board displays your current level, required actions and gold offered.
+1. Enter the public hall with **E**, walk up to the registrar and press **E** again. Choose **1** for monster defeats, **2** for gathering, **3** for hunting, **4** for smithing, **5** for cooking or **6** for farming. The board displays your current level, required actions and gold offered.
 2. Close with **K** or **Esc**. Only new actions count. Gathering counts patches harvested, smithing and cooking count completed recipes, farming counts ripe beds harvested. Gathering extra items from a single action still counts once.
 3. Check progress anywhere with **K**. Return to any public branch and press **E**, then **Enter** to collect the reward. To abandon the active contract use **X** then **Enter**. Only one job can be active.
 4. Two completed contracts give one adventurer level. Rank starts at F and advances every three levels through E, D, C, B, A and S. Required quantities and payouts scale with your level. Contract levels do not rescale enemies.
-5. Spend the first 15 level-up points on the card with **7** for Swordcraft (+2 attack), **8** for Warding (−1 incoming damage) and **9** for Prospecting (+1 mineral per harvest). Each has five ranks. Choices are permanent in this build. Your class follows Mira’s quest from Wanderer to Bellsmith. The card also lists profession levels and gear.
+5. Spend the first 15 level-up points on the card with **7** for Swordcraft (+2 attack), **8** for Warding (−1 incoming damage) and **9** for Prospecting (+1 mineral per harvest). Each has five ranks. Choices are permanent in this build. Your class follows Mira’s quest from Wanderer to Bellsmith. The field book lists profession levels and the journal shows gear upgrades.
 
 **N** still manages private friendships and recruitment. **P → G** builds private halls. Public contracts and private member jobs progress separately.
 
@@ -129,7 +155,7 @@ Properties advance during unpaused gameplay. Press **O** in the property menu to
 
 ## 0.5.0 • Hearth and Hammer
 
-**First outing.** From spawn turn around and follow the road south. Use **E** near the wood pile, berry bush, iron, grain, coal and herbs. A pair of hares lives past the last houses. Walk back north to the village. The smithy is west of spawn, the kitchen east. Press **Tab**, then **0** for a quick return from the overworld.
+**First outing.** From spawn turn around and follow the road south. Use **E** near the wood pile, berry bush, grain and coal. A pair of hares lives past the last houses. Walk back north to the village. The smithy is west of spawn, the kitchen east. Press **Tab**, then **0** for a quick return from the overworld.
 
 **B** opens the field book. Use **Left / Right** or **Tab** inside the book to turn pages. Press **B** to close. The world pauses while browsing. The compass uses north at the top. A pink ring marks a tracked resource, including at the edge of the minimap.
 
@@ -145,13 +171,13 @@ Properties advance during unpaused gameplay. Press **O** in the property menu to
 
 | Destination | Supplies | Game |
 | --- | --- | --- |
-| Frostwatch | Iron, herb, berry | Stag |
-| Sunspire Quarry | Iron, coal | Boar |
+| Frostwatch | Wood, mushroom, berry | Stag |
+| Sunspire Quarry | Salt, coal | Boar |
 | Amber Bazaar | Wheat, salt, berry | Hare |
-| Reedwater | Salt, herb, wood | Boar |
+| Reedwater | Salt, mushroom, wood | Boar |
 | Firefly Grove | Mushroom, herb, berry | Stag |
 | Windmill Downs | Wheat, wood | Hare |
-| Ashen Keep | Coal, iron, wood | Boar |
+| Ashen Keep | Coal, salt, wood | Boar |
 | Starfall Ruins | Mushroom, coal, salt | Stag |
 
 Use **E** at a supply patch. New patches regrow after 35 seconds. Existing sky ore is separate from iron. Look for pale green squares on the minimap for patches and peach dots for game. Hares and stags flee when approached. Boars flee when hit. Use your regular attacks. Hides and meat are collected automatically. Game returns after 48 seconds. Hunting advances separately from the monster leaderboard.
@@ -176,7 +202,7 @@ Every four successful actions grant a profession level up to Lv 10. Gather Lv 4 
 
 1. Stand near a resident and press **F** to start a personal favor. **E** handles normal services, Mira’s Bellsmith quest and world objects.
 2. Press **Tab** to find their requested destination. Press **E** at its central waystone after accepting the favor, even if you've already unlocked it.
-3. Return to that person with **one sky ore and one mote core**. Press **F** to deliver them and earn friendship. Press **F again** only if you want to invite them to your guild.
+3. Return to that person with **one sky ore and one monster core**. Press **F** to deliver them and earn friendship. Press **F again** only if you want to invite them to your guild.
 4. Inside the Bellflower town ring, press **N** and choose **1–4** to travel with one recruited member, or **0** to go solo. **G** cycles through available members and solo. Leaving the party keeps your friendship and guild perks.
 
 Can't find someone? The map shows live positions. In **N**, press **5** for Mira, **6** for Kite, **7** for Jun or **8** for Pip to arrange a meeting. Close the menu so they can walk home. They wait there for a minute. A companion already traveling with you must be dismissed to resume independent work.

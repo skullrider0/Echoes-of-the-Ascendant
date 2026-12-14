@@ -9,6 +9,7 @@ const BASE={"card_version":1,"contracts":0,"assignment":0,"issuer":0,"progress":
 var g
 var d
 var desks=[]
+var book=preload("res://guild_book.gd").new()
 var panel
 var branch=-1
 var message=""
@@ -42,47 +43,30 @@ func build(world):
 	g=world
 	d=g.data
 	d.merge(BASE)
-	panel=g.panel(148,50,984,620,"ffeec7")
+	panel=g.panel(0,0,1280,720,"ffeec7")
 	panel.get_parent().color=Color("0c1929fc")
 	panel.add_theme_font_size_override("font_size",18)
 	panel.get_parent().hide()
+	panel.get_parent().add_child(book)
+	book.card=self
 	add_desk("Bellflower",Vector3(4.6,0,10),true)
 	for i in 4:
-		add_desk(g.towns.NAMES[i],g.estates.POS[i]+Vector3(7,0,10.3),true)
+		add_desk(g.towns.NAMES[i],g.estates.POS[i]+Vector3(9,0,23),true)
 	for i in 8:
-		add_desk(g.frontier.NAMES[i],g.frontier.location(i)+Vector3(-4,0,-2),false)
+		add_desk(g.frontier.NAMES[i],g.frontier.location(i)+Vector3(-16,0,8),false)
 
-func add_desk(place,pos,main):
+func add_desk(place,pos,_main):
 	var a=g.group(g,pos)
 	var id=desks.size()
 	desks.append({"a":a,"index":id,"place":place,"title":"Adventurers’ Guild   /   "+place})
-	var width=1.68 if main else 1.1
-	g.part(a,Vector3.UP*.56,Vector3(width*2,1.1,1.02),"263953")
-	g.part(a,Vector3.UP*1.14,Vector3(width*2+.18,.09,1.12),"c99350")
-	for s in [-1,1]:
-		g.part(a,Vector3(width*s,1.58,-.48),Vector3(.14,3.16,.14),"704039")
-		g.part(a,Vector3(width*s,2.14,-.35),Vector3(.32,.68,.28),"ffcf76",3)
-		g.part(a,Vector3(.12*s,.67,.535),Vector3(.12,.56,.044),"f8cf75").rotation.z=-s*.51
-	g.part(a,Vector3.UP*3,Vector3(width*2+.5,.2,2.28),"1d706c").rotation.x=.13
-	g.part(a,Vector3(0,2.95,1.16),Vector3(.58,.58,.08),"ffce71").rotation.z=PI/4
-	g.part(a,Vector3(0,2.95,1.22),Vector3(.39,.39,.06),"305675").rotation.z=PI/4
-	if main:
-		var clerk=preload("res://adventurer.gd").new()
-		a.add_child(clerk)
-		clerk.position=Vector3(0,0,-.79)
-		clerk.rotation.y=PI
-		clerk.build(g,["a34739","29324b","e4ae62","e3e5ff","943963"][id],"236878",1)
-	else:
-		g.part(a,Vector3(0,1.97,-.6),Vector3(1.75,1.67,.15),"643d33")
-		for s in [-1,1]:
-			g.part(a,Vector3(.37*s,1.96,-.48),Vector3(.58,.85,.06),"ffeba9").rotation.z=s*.14
-	g.tag(a,"◆  Adventurers’ Guild" if main else "◆  Guild outpost",3.61).visibility_range_end=30
+	g.branch.facade(a)
 
 func opened():
 	return panel.get_parent().visible
 
 func open(index=-1):
 	branch=index
+	book.page=1 if index>=0 else 0
 	message=""
 	dropping=false
 	panel.get_parent().show()
@@ -94,7 +78,7 @@ func close():
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func at_counter():
-	return branch>=0 and g.hero.position.distance_to(desks[branch].a.position)<3.11
+	return branch>=0 and g.branch.id==branch and g.hero.position.distance_to(g.branch.HALL+Vector3.FORWARD*3)<3.11
 
 func record(kind):
 	if not d.assignment: return
@@ -105,6 +89,10 @@ func record(kind):
 		g.say("Contract complete   /   Present your card at any public guild desk.")
 
 func handle(k):
+	if k in [KEY_LEFT,KEY_RIGHT] and not dropping:
+		book.page=posmod(book.page+(1 if k==KEY_RIGHT else -1),6)
+		refresh()
+		return
 	if k in [KEY_ESCAPE,KEY_K,KEY_E]:
 		close()
 		return
@@ -153,16 +141,4 @@ func summary():
 	return "%s   %d / %d   •   %dg   •   %s"%[JOBS[id],d.progress,goal(id),pay(id),desks[d.issuer].place]
 
 func refresh():
-	var rows=["ADVENTURERS’ GUILD      /      "+(desks[branch].place if branch>=0 else "Personal card")+"       K   Close    /    T   Skills in field","",
-		"%s     •     Rank %s     /     Lv %d     /     %s     /     %dg"%[d.adventurer_name,rank_name(),level(),"Bellsmith" if d.quest==2 else "Wanderer",d.gold],
-		"%d completed contracts    •    %d / 2 toward next level    •    %d unspent points"%[d.contracts,d.contracts%2,points()],
-		"7    Swordcraft %d/5 (+2 attack)     8    Warding %d/5 (−1 damage)     9    Prospecting %d/5 (+1 ore)"%[d.swordcraft,d.warding,d.prospecting],
-		"Gather %d    /    Hunt %d    /    Smith %d    /    Cook %d    /    Farm %d"%[g.trades.rank("gather"),g.trades.rank("hunt"),g.trades.rank("smith"),g.trades.rank("cook"),g.estates.level()],
-		"Starweave +%d    •    Dawn edge +%d    •    %s    •    %s"%[d.coat,d.blade,"Steel lining" if d.guard else "No lining","Trail boots" if d.boots else "Basic boots"],
-		"","ACTIVE    /    "+summary(),"","LEVEL %d    /    "%level()+("Choose one contract" if branch>=0 else "Preview only. Press E at a public desk to accept or turn in.")]
-	for i in TYPES.size():
-		rows.append("%d    %s × %d      /      %d gold"%[i+1,JOBS[i],goal(i),pay(i)])
-	rows.append("")
-	rows.append("Enter   Confirm abandonment     /     Other key cancels" if dropping else "Enter   Claim completed job at any desk     •     X   Abandon     •     C outside menu   Appearance")
-	rows.append(message)
-	panel.text="\n".join(rows)
+	book.queue_redraw()

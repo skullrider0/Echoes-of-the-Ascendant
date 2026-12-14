@@ -15,6 +15,7 @@ var stride=0.
 var armed=true
 var game
 var frame=1.
+const Tailor=preload("res://profiles.gd")
 const INK="222039"
 const GOLD="ffcc71"
 const SKIN="ffd7be"
@@ -69,11 +70,11 @@ func build(world,hair,coat,style,profile=null):
 	root=joint(self,Vector3.UP*.91)
 	body=joint(root,Vector3.ZERO)
 	body.scale.x=frame
-	shape(body,Vector3.UP*.185,Vector3(.43,.5,.285),dark,3)
-	shape(body,Vector3.UP*.33,Vector3(.48,.29,.305),coat)
+	Tailor.form(body,0,0,0,[[.015,.205,.138],[.125,.171,.116],[.265,.218,.147],[.365,.242,.144],[.419,.142,.101],[.424,.066,.064]],coat,16)
+	Tailor.form(body,0,0,0,[[.029,.211,.143],[.062,.213,.152],[.104,.178,.121]],dark,16)
 	shape(body,Vector3.UP*.41,Vector3(.17,.22,.16),skin,3)
 	# Embroidered split coat, belt, cross-body sash and satchel
-	shape(body,Vector3(0,-.045,0),Vector3(.54,.26,.39),coat,3)
+	Tailor.form(body,0,0,0,[[-.169,.271,.191],[-.11,.255,.174],[.039,.204,.132]],coat,16)
 	shape(body,Vector3(0,-.165,0),Vector3(.55,.035,.4),metal,3)
 	shape(body,Vector3(0,.23,-.144),Vector3(.068,.49,.04),"63394a",0).rotation.z=.78
 	shape(body,Vector3.UP*.052,Vector3(.467,.093,.355),INK,3)
@@ -115,15 +116,17 @@ func build(world,hair,coat,style,profile=null):
 		shape(body,Vector3(0,.131,-.176),Vector3(.317,.489,.034),"874637",0)
 	for s in [-1,1]:
 		var hip=joint(root,Vector3(.122*s,-.02,0))
-		shape(hip,Vector3.DOWN*.19,Vector3(.182,.424,.19),INK,3)
+		Tailor.form(hip,0,0,0,[[-.435,.068,.077],[-.353,.078,.083],[-.14,.097,.103],[.01,.09,.096]],INK,12)
 		var knee=joint(hip,Vector3.DOWN*.405)
-		shape(knee,Vector3.DOWN*.191,Vector3(.149,.398,.164),"392940",3)
+		Tailor.form(knee,0,0,0,[[-.435,.075,.093],[-.32,.057,.065],[-.139,.084,.096],[.019,.069,.074]],"392940",12)
 		shape(knee,Vector3.DOWN*.095,Vector3(.17,.052,.185),metal,3)
 		boots.append(shape(knee,Vector3(0,-.403,-.047),Vector3(.165,.153,.286),INK))
 		legs.append([hip,knee])
 		var shoulder=joint(body,Vector3(.248*s,.34,0))
 		shape(shoulder,Vector3.DOWN*.116,Vector3(.142,.32,.162),coat,3)
-		shape(shoulder,Vector3.DOWN*.025,Vector3(.204,.195,.22),dark)
+		Tailor.form(shoulder,0,0,0,[[-.085,.103,.108],[-.046,.11,.119],[.041,.087,.096],[.076,.022,.029]],dark,10)
+		for j in 2:
+			shape(shoulder,Vector3(s*.082,-.039+j*.041,-.067),Vector3(.023,.022,.024),metal)
 		shape(shoulder,Vector3.DOWN*.075,Vector3(.203,.04,.218),metal,3)
 		var elbow=joint(shoulder,Vector3.DOWN*.286)
 		shape(elbow,Vector3.DOWN*.126,Vector3(.123,.26,.138),INK,3)

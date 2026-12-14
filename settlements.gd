@@ -8,7 +8,7 @@ const PAINT=["e8a56a","b48757","8c9dbc","e7e1c4"]
 const ROOF=["b84c35","296650","534a88","167f91"]
 const TRIM=["ffcf64","abef87","abedff","ff9570"]
 const LOOT=["cores","sigils","shards","crests"]
-const ITEMS=["Mote core","Wild sigil","Choir shard","Boss crest"]
+const ITEMS=["Monster core","Wild sigil","Choir shard","Boss crest"]
 const RATES=[[8,6,10,24],[4,14,9,26],[5,8,19,30],[6,10,14,48]]
 const REWARDS=["wheat","wood","ore","salt"]
 const U=Vector3.UP
@@ -231,7 +231,7 @@ func refresh():
 	rows.append("Enter   Sell %d × %s for %dg    /    Other key cancels"%[amount,ITEMS[sale],amount*RATES[current][sale]] if sale>=0 else message)
 	menu.text="\n".join(rows)
 
-const CENTER=Vector3(-250,0,0)
+const CENTER=Vector3(-850,0,0)
 func build_room():
 	chamber=g.group(g,CENTER)
 	g.part(chamber,-U*.1,Vector3(12,.2,11),"8d6249")

@@ -14,7 +14,7 @@ var region=-1
 
 
 static func location(i):
-	return Vector3.FORWARD.rotated(Vector3.UP,-PI*i/4.)*76.
+	return Vector3.FORWARD.rotated(Vector3.UP,-PI*i/4.)*428.
 
 func add(p,v,size,c,k=0):
 	return g.part(p,v,size,c,k)
@@ -27,7 +27,7 @@ func build(world):
 		var pos=location(i)
 		var site=g.group(g,pos)
 		site.rotation.y=-PI*i/4.
-		var road=add(g,pos*.5+U*(.012+i*.001),Vector3(3,.012,76),"c9b58c")
+		var road=add(g,pos*.5+U*(.012+i*.001),Vector3(3,.012,428),"c9b58c")
 		road.rotation.y=site.rotation.y
 		var turf=add(site,U*.007,Vector3(50,.036,50),GROUND[i],3)
 		turf.mesh.top_radius=.5
@@ -54,18 +54,12 @@ func build(world):
 			else:
 				add(tree,U*h*.5,Vector3(3.8,h,3.8),GROUND[i],2).rotation.z=rng.randf_range(-.32,.32)
 		for s in [-1,1]:
-			var vein=g.group(g,pos+Vector3(6*s,0,3))
-			for j in 3:
-				add(vein,Vector3(j*.32,.72,0),Vector3(.56,1.64,.56),"5ceaff",2).rotation.z=(j-1)*.35
+			var vein=g.group(g,site.to_global(Vector3(6*s,0,3)))
+			preload("res://geology.gd").deposit(vein,"53e2ff")
 			g.tag(vein,"Sky ore",1.86)
 			g.rocks.append({"a":vein,"cool":0.,"title":"Mine sky ore"})
 			var enemy=g.mobs[0].duplicate()
-			var m=g.group(g,pos+Vector3(s*10,0,-7))
-			add(m,U*.79,Vector3(1.48,1.53,1.48),COLORS[i],1)
-			add(m,Vector3(0,.84,-.69),Vector3(.55,.51,.23),"261933",1)
-			add(m,Vector3(0,.86,-.79),Vector3(.19,.24,.075),"ffe8a5",1)
-			for k in [-1,1]:
-				add(m,Vector3(k*.75,1.21,0),Vector3(.52,1.25,.45),GROUND[i],2).rotation.z=-k*.82
+			var m=g.group(g,site.to_global(Vector3(s*10,0,-4)))
 			enemy.merge({"a":m,"home":m.position,"label":g.tag(m,"",2.2),"hp":85+i*7,"max":85+i*7,"region":i},true)
 			g.mobs.append(enemy)
 		landmark(site,i)
@@ -75,7 +69,7 @@ func build(world):
 			add(g,v+U*1.6,Vector3(.44,3.2,.44),"64494e",3)
 			add(g,v+U*4,Vector3(4.7,5,4.7),COLORS[i],1)
 		# Destination sign visible on the approach.
-		var sign=g.group(g,pos*.41+Vector3.RIGHT.rotated(U,site.rotation.y)*2.65)
+		var sign=g.group(g,pos*.15+Vector3.RIGHT.rotated(U,site.rotation.y)*2.65)
 		add(sign,U*1.23,Vector3(.15,2.46,.15),"49333d")
 		g.tag(sign,DIR[i]+"   "+NAMES[i],2.83)
 	for i in 8:

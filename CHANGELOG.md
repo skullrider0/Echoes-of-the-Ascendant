@@ -4,6 +4,14 @@
 
 No pending changes recorded.
 
+## 0.11.0 — 2026-12-14
+
+- Added first-launch customization, a replayable tutorial, compact HUD, pointer controls, illustrated recipes and cancellable timers.
+- Moved public contract counters inside 13 branch halls. Added six guild tabs, rank seals, quest selection, rewards and skill services.
+- Expanded the movement radius from 102 to 474 m. Added sprinting, distant settlements, woodland gathering, deer, slime plains and a mine with twelve regenerating wall sections.
+- Added procedural stone and metallic inclusions, reshaped character profiles, new creature rigs, animated attacks and hit reactions.
+- Added an isolated interface scenario alongside the gameplay tests. Desktop graphics and frame pacing still require review.
+
 ## 0.10.0 — 2026-12-14
 
 - Added 75 universal, 50 class and 200 profession passives. First practice teaches profession roots automatically. Branch points and refunds are separate from guild card upgrades.

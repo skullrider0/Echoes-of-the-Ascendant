@@ -109,3 +109,21 @@ Keep row and column order stable in talent_catalog.gd. Each row contains an even
 The additive talent_version 1 schema uses tree0 through tree64 as five-bit masks, ev_ counters, two 25-bit discovery masks and slot0 through slot4 holding one-based IDs or zero. Keep SECRET order stable. Timed effects and shields expire on restart. The ledger backs up a card save without talent_version to .v09.bak before conversion. Old contracts count for shared points, while practice and discovery counters start fresh.
 
 For a manual pass, open T in both cameras, check long clues, refund a branch, try a locked Bellsmith node, then load a save with five discoveries equipped. Check a bulk sale against the equivalent single sales.
+
+## 0.11.0 interface and world
+
+Run both checks from the project root in Godot 4.7.2. A failed GDScript assertion can still return a successful process exit. Read the entire log.
+
+```sh
+godot --headless --quit-after 6 -- --test
+godot --headless --script test_interface.gd --quit-after 180
+```
+
+Expect nine gameplay PASS lines and four interface PASS lines with no script errors. The interface scenario uses user://interface-test.json and recreates that test file. It injects mouse coordinates in the 1280 × 720 design viewport. Check actual DPI scaling, text sizes, lighting, depth, both cameras, audio and frame pacing on desktop.
+
+- interface.gd handles pointer hit regions and HUD drawing. Register interactions in the same draw pass as their visual control. Keep timed actions in trades.gd, independent of frame rate.
+- branch.gd uses one public interior with the current branch ID. Keep the saved order in commission.gd stable. guild_book.gd presents rank, objectives, trophies, services and party state.
+- ironvale.gd owns seams, camera bounds and pick models. geology.gd creates the shared rock materials. Keep mineral deposits clear of branches and test E interaction from both sides of new landmarks.
+- wilds.gd places encounters, trails, woodland and grass instances. Change the road length, waystone locations, world bounds, minimap and atlas together. Keep interior coordinates beyond the world boundary.
+- bestiary.gd animates creatures. profiles.gd builds cross sections shared with character models. Keep damage resolution in the simulation.
+- Saves add one boolean, introduced. Missing values open the editor with current choices. Keep existing and Save both dismiss the one-time prompt. The tutorial, temporary picks, seams, unfinished crafting and room positions reset at launch.

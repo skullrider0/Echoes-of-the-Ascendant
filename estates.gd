@@ -1,7 +1,7 @@
 extends RefCounted
 
 const LOTS=["Honeyfield","Orchard Hill","Moonrise Vale","Deltabank"]
-const POS=[Vector3(46,0,18),Vector3(-46,0,18),Vector3(18,0,-46),Vector3(-19,0,46)]
+const POS=[Vector3(184,0,72),Vector3(-184,0,72),Vector3(72,0,-184),Vector3(-76,0,184)]
 const PRICE=[35,75,120,150]
 const CREWS=["Ren","Tala","Orrin"]
 const RATES=[16,28,48]

@@ -101,7 +101,8 @@ static func face(a,v,hair,shade,metal):
 	var h=a.head
 	var skin=SKINS[v[1]]
 	h.scale=Vector3([.92,.875,1.,.98][v[0]],[.93,1.,.91,.94][v[0]],.96)
-	a.shape(h,Vector3.UP*.169,Vector3(.445,.45,.411),skin)
+	# Broad cheekbones, tapered chin and a rounded cranium.
+	preload("res://profiles.gd").form(h,0,0,0,[[-.048,.016,.019,-.081],[-.02,.085,.107,-.045],[.06,.171,.175,-.01],[.137,.215,.2],[.208,.222,.202],[.314,.182,.168],[.39,.045,.055],[.395,.0,.0]],skin,28)
 	if v[0]==3: a.shape(h,Vector3.UP*.089,Vector3(.378,.246,.316),skin)
 	var nose=[.031,.052,.04][v[5]]
 	a.shape(h,Vector3(0,.128,-.203),Vector3(nose,nose*1.15,.029),Color(skin).darkened(.09))
@@ -118,6 +119,8 @@ static func face(a,v,hair,shade,metal):
 		a.shape(eye,Vector3(-.012,.024,-.038),Vector3.ONE*.019,"ffffff")
 		a.shape(eye,Vector3(.011,-.028,-.034),Vector3.ONE*.009,"fffbee")
 		a.shape(eye,Vector3(0,.045,-.009),Vector3(.13,.019,.037),"21192e").rotation.z=.12*s
+		a.shape(eye,Vector3(.055*s,.048,-.011),Vector3(.048,.012,.017),"21192e").rotation.z=.41*s
+		a.shape(eye,Vector3(.003,-.026,-.032),Vector3(.035,.011,.005),Color(IRIS[v[3]]).lightened(.5))
 		a.shape(eye,Vector3(0,.079,.002),Vector3(.111,.017,.021),shade).rotation.z=[0.,.19,.34,-.21][v[4]]*s
 		if v[7]==1:
 			for i in 4: a.shape(eye,Vector3((.002+i*.012)*s,-.055+.008*sin(i*2.),-.006),Vector3.ONE*.009,Color(skin).darkened(.31))

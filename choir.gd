@@ -1,6 +1,6 @@
 extends RefCounted
 
-const CENTER=Vector3(180,0,0)
+const CENTER=Vector3(650,0,0)
 const U=Vector3.UP
 var g
 var wave=0
@@ -36,15 +36,7 @@ func build(world):
 	for i in 5:
 		var b=g.group(stage,Vector3.ZERO)
 		var chief=i==4
-		g.part(b,U*1.04,Vector3(1.35,1.83,1.35),"4e357a" if chief else "356492",3)
-		g.part(b,U*1.85,Vector3(1.19,1.29,1.15),"201935",1)
-		for s in [-1,1]:
-			g.part(b,Vector3(s*.223,1.88,-.534),Vector3(.29,.089,.08),"ffb768",1).rotation.z=.31*s
-			g.part(b,Vector3(s*.63,1.46,0),Vector3(.39,1.02,.44),"d9a45a",3).rotation.z=s*.27
-			g.part(b,Vector3(s*.34,2.48,0),Vector3(.28,.83,.32),"ffdb78",2).rotation.z=-s*.32
-		if chief:
-			hoop(b,1.16,"ffe480").position.y=2.67
-			g.part(b,U*2.91,Vector3(.38,.86,.38),"ff569b",2)
+		if chief: hoop(b,1.16,"ffe480").position.y=2.67
 		b.hide()
 		foes.append({"a":b,"boss":false,"elite":chief,"hp":0,"max":0,"home":CENTER,"cool":1.,"marked":false,"label":g.tag(b,"",3.42)})
 	stage.hide()
@@ -135,7 +127,7 @@ func tick(dt):
 		var v=g.hero.position-a.position
 		var reach=3.2 if f.elite else 2.2
 		a.rotation.y=atan2(-v.x,-v.z)
-		a.rotation.x=-.23*smoothstep(.0,.48,.48-f.cool)+.27*smoothstep(1.16,1.4,f.cool)
+		f.rig.pose(dt,v.length()>reach*.67 and f.cool>.48,f.cool)
 		f.label.text=("Glass Cantor" if f.elite else "Choir guard")+"   %d / %d"%[f.hp,f.max]
 		f.label.modulate=Color("ff5577") if f.cool<.48 else Color.WHITE
 		if v.length()>reach*.67 and f.cool>.48:
@@ -143,6 +135,7 @@ func tick(dt):
 		if v.length()<reach or f.cool<=.48:
 			f.cool-=dt
 			if f.cool<=0:
+				f.rig.swing=.32
 				f.cool=1.4
 				g.ring(a.position,reach,"ff577a")
 				if v.length()<reach: g.hurt((23 if f.elite else 13)+intensity)

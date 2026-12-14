@@ -9,7 +9,7 @@ const PALE=Color("daf8ff")
 var note=""
 
 func project(v):
-	return C+Vector2(v.x,v.z)*2.85
+	return C+Vector2(v.x,v.z)*.55
 
 func label(pos,txt,color=PALE,size_px=16):
 	draw_string(ThemeDB.fallback_font,pos,txt,HORIZONTAL_ALIGNMENT_LEFT,-1,size_px,color)
@@ -41,18 +41,22 @@ func _draw():
 		var c=GOLD if g.estates.val(i,"owned") else PALE
 		draw_rect(Rect2(lot-Vector2(5,5),Vector2(10,10)),c)
 		label(lot+Vector2(-37,21),g.towns.NAMES[i],c,13)
-	label(C+Vector2(-66,28),"0   Bellflower",GOLD)
+	label(C+Vector2(-60,-5),"0   Home",GOLD)
 	for i in 4:
 		var f=g.folk[i]
 		var p=project(f.a.position)
 		draw_circle(p,5,Color("7df3bf"))
-		label(p+Vector2(6,12+i*4),Guild.NAMES[i],Color("7df3bf"),14)
+		if f.a.position.length()>120: label(p+Vector2(6,12+i*4),Guild.NAMES[i],Color("7df3bf"),14)
 		var delta=f.a.position-g.hero.position
 		label(Vector2(678,418+34*i),"%s    %dm    %s"%[Guild.NAMES[i],delta.length(),g.social.objective(i)],PALE,14)
 	draw_circle(project(g.hero.position),6,Color.WHITE)
 	label(Vector2(678,62),"TRAVEL    /    Tab closes",GOLD,23)
 	label(Vector2(678,98),"0   Return to Bellflower     •     1–8   Travel to a linked stone")
 	label(Vector2(678,379),"PEOPLE    /    N opens their skill trees",GOLD,19)
+	for spot in [[g.mine.GATE,"Iron mine",12],[g.mine.GROVE,"Herbs",-77],[g.mine.MEADOW,"Deer",6],[g.mine.PLAIN,"Slimes",-47]]:
+		var p=project(spot[0])
+		draw_circle(p,3,Color("a3ffbd"))
+		label(p+Vector2(spot[2],2),spot[1],Color("a3ffbd"),13)
 	label(Vector2(678,591),"Squares   Settlements    •    L   Brokers    •    P   Land & guild halls")
 	label(Vector2(678,633),note if note!="" else "Press E at each waystone to unlock it.",GOLD)
 
