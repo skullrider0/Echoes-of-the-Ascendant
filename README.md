@@ -1,5 +1,17 @@
-# Echoes of the Ascendant • 0.14.0
+# Echoes of the Ascendant • 0.15.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
+
+## 0.15.0 • Monster territories
+
+**Glasswind Plains** lies northwest of Bellflower. Find Slimes on Tab and look for the ring of turquoise mushrooms. Eight credited kills from this field summon the Dew Regent. Its red circle marks a delayed splash. Roll out before it lands. Victory awards 35 bonus gold and a boss crest, then resets the hunt. Unrelated slimes do not count. Progress saves, including an active summon, but the Regent returns at full health after reload.
+
+**Castle Vesper** lies farther northwest. Follow the red lanterns from the north edge of Glasswind to the castle gate. Press E to enter with your current companion. No prior boss kill is required.
+
+1. Fight two vampire bats and a vampire in the Bat Gallery.
+2. Clear three vampires in the Crimson Chapel. Between rooms you recover up to 22 HP.
+3. Defeat Count Vesper in the Throne of Dusk. His melee hits drain life. Dodge the red circles, especially below half health. Victory awards 75 bonus gold and a boss crest.
+
+Press R to retreat. Retreat, defeat or reloading resets the rooms. You can replay the castle independently of the Hollow Crown and Sunken Choir.
 
 ## 0.14.0 • Field controls and travel
 

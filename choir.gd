@@ -106,6 +106,9 @@ func spawn():
 	g.say("Choir   /   "+["","I    The outer watch","II    Broken harmony","III    The Glass Cantor"][wave])
 
 func leave():
+	if g.domains.castle:
+		g.domains.leave()
+		return
 	wave=0
 	for f in foes: f.a.hide()
 	stage.hide()
@@ -113,6 +116,9 @@ func leave():
 	g.say("Jun   “I left a light in the window for you.”")
 
 func tick(dt):
+	if g.domains.castle:
+		g.domains.tick(dt)
+		return
 	if gap>0:
 		gap-=dt
 		if gap<=0:

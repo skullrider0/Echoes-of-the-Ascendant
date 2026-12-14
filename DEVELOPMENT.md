@@ -157,3 +157,9 @@ The scenario recreates user://field-test.json. It covers hostile placement, inva
 Keep belt.gd ITEMS append-only. quick_0 through quick_9 store one-based item IDs with zero for empty. Older saves default to empty slots. Live drops debit inventory once. Save a snapshot that credits outstanding bags without changing live counts. Reload reconstructs the pack without spawning bags. Replace this local recovery rule with authoritative shared ownership before enabling network transfers.
 
 Run the same three tests above. The field scenario also assigns a pick by clicking, checks ore and ingot stacks, reloads the saved totals and recovers both bags. On desktop check the full inventory, item art and throw arc in both camera modes.
+
+## 0.15.0 territories
+
+Run `godot --headless --script test_dominions.gd --quit-after 80` alongside the three previous scenarios. Expect three new PASS lines, 22 in total. Check both cameras at the gate and in all rooms on desktop.
+
+The additive counters dew_marks, dew_wins and vesper_wins default to zero. Only marked Glasswind population members contribute to the hunt through credited kills. A saved threshold restores the Regent on startup. Castle rooms temporarily use the Choir arena coordinates and combat target list. Always call leave on retreat or defeat to restore the original enemies. Castle progress within a run is transient.

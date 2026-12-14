@@ -4,6 +4,12 @@
 
 No pending changes recorded.
 
+## 0.15.0 — 2026-12-14
+
+- Added a repeatable Glasswind slime hunt, persistent summon progress and the crowned Dew Regent.
+- Added a lantern trail, Castle Vesper, three combat rooms, Count Vesper and separate boss rewards.
+- Added map and combat indicators and a dedicated encounter regression suite.
+
 ## 0.14.0 — 2026-12-14
 
 - Replaced preset slots with ten empty shortcuts. Open I to bind inventory items or clear a slot.

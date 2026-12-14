@@ -267,6 +267,23 @@ func hud():
 	if g.choir.wave or g.cabin.inside(): current="   ·   ".join(task.slice(1))
 	if g.mine.inside: current="Copperlight Mine    /    R   Exit"
 	if g.branch.id>=0: current=g.card.desks[g.branch.id].place+"   /   Adventurers’ Guild    •    R   Exit"
+	var zone=g.domains
+	var chief=null
+	if g.hero.position.distance_to(g.mine.PLAIN)<19:
+		current="Slime field   •   %d / %d to summon the Regent"%[d.dew_marks,zone.NEED]
+		if zone.king.a.visible:
+			chief=zone.king
+			current="Glasswind   •   Defeat the Dew Regent"
+	if zone.castle:
+		current=zone.ROOMS[g.choir.wave-1]+"   /   R   Retreat"
+		if zone.court[5].a.visible: chief=zone.court[5]
+	if chief!=null:
+		var danger=zone.warning.visible if zone.castle else zone.seal.visible
+		var boss_name="Count Vesper" if zone.castle else "Dew Regent"
+		plate(429,60,422,47)
+		text_at(435,82,"MOVE   •   Leave the red circle" if danger else "%s    %d / %d"%[boss_name,chief.hp,chief.max],17,GOLD,410,true)
+		plate(442,90,396,8,"46213c")
+		plate(442,90,maxf(1,396.*chief.hp/chief.max),8,"ec4968" if zone.castle else SEA)
 	if g.ledger.blocked: current=g.ledger.message
 	plate(24,107,370,37)
 	text_at(38,131,current,15,GOLD,341)

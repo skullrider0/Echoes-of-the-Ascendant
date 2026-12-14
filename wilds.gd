@@ -24,7 +24,7 @@ static func build(g,field):
 	for j in 9:
 		var p=g.mine.PLAIN+Vector3(j%3*5-5,0,int(j/3.)*5-5)
 		var slime=g.mobs[0].duplicate()
-		slime.merge({"a":g.group(g,p),"home":p,"region":0,"species":0},true)
+		slime.merge({"a":g.group(g,p),"home":p,"region":0,"species":0,"meadow":true},true)
 		slime.label=g.tag(slime.a,"",2.)
 		g.mobs.append(slime)
 	for j in 56:

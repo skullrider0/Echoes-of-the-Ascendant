@@ -11,6 +11,7 @@ var menu_ui=preload("res://interface.gd").new()
 var mine=preload("res://ironvale.gd").new()
 var folk=[]
 var mobs=[]
+var domains=preload("res://dominions.gd").new()
 var roads=preload("res://roads.gd").new()
 var belt=preload("res://belt.gd").new()
 var walls=[]
@@ -302,6 +303,7 @@ func _ready():
 	mine.build(self)
 	belt.build(self)
 	roads.build(self)
+	domains.build(self)
 	towns.g=self
 	estates.build(self)
 	towns.build(self)
@@ -392,6 +394,9 @@ func interact():
 		return
 	if target in frontier.shrines:
 		frontier.attune(target)
+		return
+	if target==domains.entrance:
+		domains.enter()
 		return
 	if target==choir.gate:
 		choir.enter()
@@ -636,7 +641,7 @@ func strike(skill):
 			m.marked=true
 			targets+=1
 			var extra=talents.fire("pulse" if skill else ["first","second","third"][maxi(0,combo)])
-			if m.boss or m.get("elite",false): extra+=talents.fire("boss_hit")
+			if m.boss or m.get("elite",false) or m.has("king") or m.get("count",false): extra+=talents.fire("boss_hit")
 			hit(m,damage+extra,null)
 	if targets>=2: talents.fire("multi")
 
@@ -666,7 +671,7 @@ func hit(m,dmg,who):
 		who.xp+=1
 		if who.id==1 and not social.active(1) and m.get("region",-1)==7 and social.val(1,"stage")==1:
 			social.put(1,"practice",1)
-	if m.marked or (who!=null and social.active(who.id)) or hero.position.distance_to(m.a.position)<5:
+	if m.has("king") or m.marked or (who!=null and social.active(who.id)) or hero.position.distance_to(m.a.position)<5:
 		data.kills+=1
 		talents.fire("kill")
 		if m.has("region"): talents.fire("region")
@@ -683,6 +688,7 @@ func hit(m,dmg,who):
 			if data.bond==5: say("Kite   “We fight as one now.”   +5 companion damage")
 		say("Party   +1 core   +%d gold"%(5+social.perk(3,"a")))
 		tone(494)
+		domains.credit(m)
 		if m.boss:
 			data.won=true
 			data.shared=data.party and folk[1].a.position.distance_to(m.a.position)<9
@@ -753,7 +759,7 @@ func tick_enemy(m,dt):
 		a.hide()
 		return
 	if not a.visible:
-		if m.has("invasion"): return
+		if m.has("invasion") or m.has("king"): return
 		m.resp-=dt
 		if m.resp>0: return
 		a.show()
@@ -762,7 +768,7 @@ func tick_enemy(m,dt):
 		m.marked=false
 		m.cool=1.
 	var v=hero.position-a.position
-	var reach=3.6 if m.boss else [1.85,2.45,2.15,2.1][m.rig.kind]
+	var reach=3.6 if m.boss or m.has("king") else [1.85,2.45,2.15,2.1][m.rig.kind]
 	if roads.safe(a.position):
 		a.position=m.home
 		m.cool=1.
@@ -780,10 +786,10 @@ func tick_enemy(m,dt):
 			a.position=m.home if roads.safe(next) else next
 	var facing=v if alert else dest-a.position
 	if facing.length_squared()>.0001: a.rotation.y=atan2(-facing.x,-facing.z)
-	a.scale=Vector3.ONE*(1.62 if m.boss else 1.)
+	a.scale=Vector3.ONE*(2.15 if m.has("king") else (1.62 if m.boss else 1.))
 	if v.length()<36: m.rig.pose(dt,not wind and a.position.distance_to(dest)>.1 and (not alert or v.length()>reach*.7),m.cool)
 	m.label.visible=v.length()<10
-	m.label.text=("Hollow Crown" if m.boss else m.rig.SPECIES[m.rig.kind])+"   "+str(m.hp)
+	m.label.text=("Dew Regent" if m.has("king") else ("Hollow Crown" if m.boss else m.rig.SPECIES[m.rig.kind]))+"   "+str(m.hp)
 	m.label.modulate=Color.RED if wind else Color.WHITE
 	if alert and (v.length()<reach or m.cool<.52):
 		m.cool-=dt
@@ -866,7 +872,14 @@ func _process(dt):
 	elif branch.id>=0: hero.position=branch.clamp_p(hero.position)
 	elif mine.inside: hero.position=mine.clamp_p(hero.position)
 	elif choir.wave: hero.position=choir.CENTER+(hero.position-choir.CENTER).limit_length(13.7)
-	else: hero.position=hero.position.limit_length(474)
+	else:
+		hero.position=hero.position.limit_length(474)
+		var local=hero.position-domains.GATE
+		if absf(local.x)<11 and local.z<0 and local.z>-15:
+			var edge=minf(11-absf(local.x),minf(-local.z,local.z+15))
+			if edge==11-absf(local.x): local.x=signf(local.x)*11
+			else: local.z=0 if local.z>-7.5 else -15
+			hero.position=domains.GATE+local
 	for h in walls:
 		var v=hero.position-h.position
 		if abs(v.x)<3 and abs(v.z)<3.5:
@@ -877,7 +890,7 @@ func _process(dt):
 	if not fp:
 		for i in 22:
 			var next=cam.position+cam.basis.z*.21
-			var blocked=(branch.id>=0 and (absf(next.x-branch.HALL.x)>6.35 or absf(next.z)>7.4)) or (mine.inside and (mine.clamp_p(next)!=next or next.y>4.5)) or next.y<.28 or (cabin.inside() and cabin.blocked(next))
+			var blocked=(domains.castle and (abs(next.x-choir.CENTER.x)>14.6 or abs(next.z)>14.6)) or (branch.id>=0 and (absf(next.x-branch.HALL.x)>6.35 or absf(next.z)>7.4)) or (mine.inside and (mine.clamp_p(next)!=next or next.y>4.5)) or next.y<.28 or (cabin.inside() and cabin.blocked(next))
 			for h in walls:
 				if abs(next.x-h.position.x)<3.1 and abs(next.z-h.position.z)<3.6: blocked=true
 			if blocked: break
@@ -886,6 +899,7 @@ func _process(dt):
 	hand.visible=not hero.visible
 	animate_player(dt,dir,roll)
 	belt.animate(dt)
+	domains.field_tick(dt)
 	if choir.wave: choir.tick(dt)
 	else:
 		for m in mobs: tick_enemy(m,dt)
@@ -899,11 +913,13 @@ func _process(dt):
 			dist=d
 			target=f
 	if data.won and not choir.wave and hero.position.distance_to(choir.gate.a.position)<3.3: target=choir.gate
+	if hero.position.distance_to(domains.GATE)<3.5: target=domains.entrance
 	if choir.wave: target=null
 	var task=["Find Mira by the road","Copperlight ore and slime cores","Defeat the Crown beyond the red gate"][int(data.quest)]
 	if data.won: task="E at the red gate   •   Choir clears  %d"%data.clears
 	if choir.wave: task="Sunken Choir   •   Wave %d / 3    R   Retreat"%choir.wave
-	if choir.wave and choir.warning.visible: task="MOVE   /   Leave the violet circle!"
+	if domains.castle: task=domains.ROOMS[choir.wave-1]+"   •   R   Retreat"
+	elif choir.wave and choir.warning.visible: task="MOVE   /   Leave the violet circle!"
 	status.text="%02d:%02d    •    B  Trades    •    %dg   /   H  Flask ×%d\nTab  Map    •    N  Roster    •    F  Befriend\n%s    /    %s"%[int(data.hour),int(data.hour*60)%60,data.gold,data.flasks,("Choir" if choir.wave else (frontier.NAMES[frontier.region] if frontier.region>=0 else "Bellflower Vale")),social.NAMES[data.active-1] if data.active else "Solo"]
 	if ledger.blocked: status.text="SAVING DISABLED\n"+ledger.message+"\nCheck vale1.json before playing."
 	hud.text="BELLFLOWER     /     %s     •     HP %d\n%s\nSky ore   %d     /     Cores   %d     /     Kills   %d"%["Bellsmith" if data.quest==2 else "Wanderer",hp,task,data.ore,data.cores,data.kills]

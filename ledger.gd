@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Additive schema. Missing fields in an original save keep their defaults.
-const EXTRA={"teleport_stones":0,"town_links":0,"introduced":false,"schema":1,"gold":0,"blade":0,"coat":0,"flasks":2,"kite":0,"pip":0,"bond":0,"clears":0,"hour":8.0,"orders":0,"shared":false,"muted":false}
+const EXTRA={"dew_marks":0,"dew_wins":0,"vesper_wins":0,"teleport_stones":0,"town_links":0,"introduced":false,"schema":1,"gold":0,"blade":0,"coat":0,"flasks":2,"kite":0,"pip":0,"bond":0,"clears":0,"hour":8.0,"orders":0,"shared":false,"muted":false}
 var blocked=false
 var message=""
 

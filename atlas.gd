@@ -53,7 +53,7 @@ func _draw():
 	label(Vector2(678,62),"TRAVEL    /    Tab closes",GOLD,23)
 	label(Vector2(678,98),"0   Return to Bellflower     •     1–8   Travel to a linked stone")
 	label(Vector2(678,379),"PEOPLE    /    N opens their skill trees",GOLD,19)
-	for spot in [[g.mine.GATE,"Iron mine",12],[g.mine.GROVE,"Herbs",-77],[g.mine.MEADOW,"Deer",6],[g.mine.PLAIN,"Slimes",-47]]:
+	for spot in [[g.mine.GATE,"Iron mine",12],[g.mine.GROVE,"Herbs",-77],[g.mine.MEADOW,"Deer",6],[g.mine.PLAIN,"Slimes",-47],[g.domains.GATE,"Castle Vesper",-98]]:
 		var p=project(spot[0])
 		draw_circle(p,3,Color("a3ffbd"))
 		label(p+Vector2(spot[2],2),spot[1],Color("a3ffbd"),13)

@@ -55,11 +55,12 @@ func _draw():
 		elif g.data.quest==2: goal=g.choir.gate.a if g.data.won else g.mobs[6].a
 		draw_arc(point(goal.position),7,0,TAU,24,GOLD,2.,true)
 	else:
-		if g.choir.warning.visible:
-			draw_circle(point(g.choir.warning.global_position),27,Color("ff367781"))
+		var danger=g.domains.warning if g.domains.castle else g.choir.warning
+		if danger.visible:
+			draw_circle(point(danger.global_position),27,Color("ff367781"))
 	if g.data.active: draw_circle(point(g.folk[g.data.active-1].a.position),4.,Color("9afad5"))
 	for m in (g.choir.foes if g.choir.wave else g.mobs):
-		if m.a.visible and m.a.position.distance_to(g.hero.position)<34: draw_circle(point(m.a.position),5. if m.boss or m.get("elite",false) else 3.,Color("ff7178"))
+		if m.a.visible and m.a.position.distance_to(g.hero.position)<34: draw_circle(point(m.a.position),5. if m.boss or m.get("elite",false) or m.has("king") or m.get("count",false) else 3.,Color("ff7178"))
 	var p=point(g.hero.position)
 	var forward=Vector2.UP.rotated(-g.yaw)
 	draw_circle(p,6,Color("151431"))
