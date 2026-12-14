@@ -104,6 +104,7 @@ func handle(k):
 			message="Contract returned without reward."
 			g.save()
 		dropping=false
+	elif k==KEY_0 and book.page==3: message=g.roads.buy()
 	elif k==KEY_X and d.assignment: dropping=true
 	elif k>=KEY_7 and k<=KEY_9:
 		var skill=SKILLS[k-KEY_7].to_lower()

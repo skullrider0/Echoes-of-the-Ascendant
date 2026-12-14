@@ -74,19 +74,23 @@ func animal(v,key):
 	var height=1. if stag else .63
 	var neck=height+(.53 if stag else .2)
 	make(p,U*height,Vector3(.72,.78,1.31),fur,1)
-	make(p,Vector3(0,(height+neck)*.5,-.51),Vector3(.41,.79,.47),fur,1)
-	make(p,Vector3(0,neck,-.74),Vector3(.61,.57,.67),fur,1)
-	make(p,Vector3(0,neck-.09,-1.03),Vector3(.39,.28,.29),"f5c597" if stag else "9f7274",1)
+	var head=g.group(p,Vector3.ZERO)
+	make(head,Vector3(0,(height+neck)*.5,-.51),Vector3(.41,.79,.47),fur,1)
+	make(head,Vector3(0,neck,-.74),Vector3(.61,.57,.67),fur,1)
+	make(head,Vector3(0,neck-.09,-1.03),Vector3(.39,.28,.29),"f5c597" if stag else "9f7274",1)
 	make(p,Vector3(0,height,.64),Vector3.ONE*.26,"fff1de",1)
 	for s in [-1,1]:
-		make(p,Vector3(.224*s,neck+.035,-.962),Vector3.ONE*.087,"19172d",1)
-		make(p,Vector3(.193*s,neck+.26,-.68),Vector3(.162,.84 if hare else .32,.19),fur,1).rotation.z=-.41*s
+		make(head,Vector3(.224*s,neck+.035,-.962),Vector3.ONE*.087,"19172d",1)
+		make(head,Vector3(.193*s,neck+.26,-.68),Vector3(.162,.84 if hare else .32,.19),fur,1).rotation.z=-.41*s
 		if stag:
-			for j in 2: make(p,Vector3(.21*s,neck+.45,-.71+j*.13),Vector3(.068,.71,.068),"ffdf99",3).rotation.z=s*(.35-j*.87)
+			for j in 2: make(head,Vector3(.21*s,neck+.45,-.71+j*.13),Vector3(.068,.71,.068),"ffdf99",3).rotation.z=s*(.35-j*.87)
 		for end in [-1,1]:
 			var joint=g.group(p,Vector3(.225*s,height-.13,.4*end))
 			legs.append(joint)
 			make(joint,-U*(height-.13)*.5,Vector3(.157,height-.13,.165),fur,3)
 			make(joint,-U*(height-.2),Vector3(.17,.15,.23),"463446",1)
+	var pivot=Vector3(0,height,-.4)
+	for n in head.get_children(): n.position-=pivot
+	head.position=pivot
 	if hare: p.scale=Vector3.ONE*.59
-	return {"a":p,"legs":legs}
+	return {"a":p,"legs":legs,"head":head}

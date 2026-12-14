@@ -52,9 +52,9 @@ func supplies():
 			var x=30+i%2*462
 			var y=180+int(i/2.)*90
 			var sources=[]
-			if i==0: sources.append("Copperlight Mine   ·   East of Bellflower")
+			if t.mineral(k): sources.append("Copperlight Mine   ·   East of Bellflower")
 			if k in ["cap","herb"]: sources.append("Fernwood")
-			if k in ["wheat","coal","wood","berry"]: sources.append("Bellflower")
+			if k in ["wheat","wood","berry"]: sources.append("Bellflower")
 			for j in 8:
 				if k in t.PATCHES[j]: sources.append(t.MAP.NAMES[j])
 			plate(x,y,447,80,"194941" if t.track==k else "182b44")

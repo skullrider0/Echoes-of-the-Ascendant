@@ -1,5 +1,30 @@
-# Echoes of the Ascendant • 0.12.0
+# Echoes of the Ascendant • 0.13.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
+
+## 0.13.0 • Field controls and travel
+
+Use **1–9 and 0**, the **mouse wheel** or **right-click** to select a slot. **Left-click** uses it. To choose with the cursor, open **Esc** and click a slot to resume. Switching tools takes 0.28 seconds. Redrawing Dawn edge takes 0.65 seconds, shown by the gold selection and progress bar. Finish the current swing before switching.
+
+| Slot | Action |
+| --- | --- |
+| 1 | Dawn edge. Click for a cut or Q for a pulse once drawn |
+| 2 | Pickaxe. The mine equips a loaner until you craft one |
+| 3 | Crafted sickle. Click a nearby wild plant for the extra yield. E still gathers by hand |
+| 4–8 | Berry bread, skewer, forest soup, hunter stew and harvest pie |
+| 9 | Flask. H also works without changing slots |
+| 0 | Teleport stone. Click to open the map. Only a successful off-network departure consumes one |
+
+### Where to find minerals
+
+Follow the iron tracker in the field book east to Copperlight Mine. Inside, **blue** seams yield sky ore for Mira, **amber** yields iron, **dark** yields coal and **white** yields salt. Starting from the entrance, the first two right-wall seams are sky ore. Approach and face the rock to see the mineral name and remaining strength. No mineral pickup nodes spawn in town or in open fields.
+
+### Safe areas and travel costs
+
+Bellflower, the four districts and eight outer waystone settlements repel ordinary hostiles. The HUD identifies safe ground. Hunt north beyond the gate or visit Glasswind Plains. Hartfield and the three outer stag habitats have herds that travel, graze, flee and regroup together.
+
+- **Free travel** starts within 3.2 m of a linked waystone. Look for the teal crystal near Bellflower spawn or near a district's land board. Approach a district stone to link it. Outer waystones use **E**.
+- **Portable travel** costs one stone when leaving from elsewhere outdoors. Enter a public guild hall, approach the registrar and open **Services → Teleport stone**. Each costs 20 gold.
+- Open **Tab** and select a linked stone or a town square. Property visits and broker travel use the same departure rules. Owning a property or discovering a broker unlocks the district destination. All arrivals are at waystones. Indoor rooms and the Choir require exiting first.
 
 ## 0.12.0 • Raven and the bestiary
 
@@ -16,7 +41,7 @@ Extract the archive. In Godot 4.7.2 Standard, import project.godot and press F5.
 
 Move with WASD, look with the mouse, change camera with V and interact with E. Click for a slash. Click again during the last 0.24 seconds of recovery to queue the next cut. Chain two opposing cuts into an overhead finisher. Q sends out an area pulse every four seconds. Space rolls in your movement direction. First person dips without spinning the camera. Escape pauses.
 
-Talk to Mira at the left edge of the road. Mine two blue deposits, defeat two slimes and return. Nearby kills also count. Use F to start a friendship favor. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
+Talk to Mira at the left edge of the road. Mine two blue seams in Copperlight, defeat two slimes and return. Nearby kills also count. Use F to start a friendship favor. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
 
 ## 0.11.0 • First steps in Bellflower
 
@@ -35,7 +60,7 @@ The first launch after updating opens the character editor, including for existi
 
 1. Open **Field book → Gather → Iron**, close the book and follow the pink minimap ring east. Approach the timber arch and press **E**.
 2. A loaner pick equips automatically. Walk to a wall, turn toward a gold-flecked rock until the seam prompt appears, then click three times, letting each swing land. Broken sections return after 75 seconds in play. Break two sections and leave with **R**.
-3. Gather coal by the south road in Bellflower. Go to the smithy beside Mira, press **E** and click the ingot. An ordinary recipe spends ingredients when the timer finishes. Cancel during the timer to keep them. Precision smelting has a separate strike meter.
+3. Gather coal from a dark mine seam or turn two wood into charcoal. Go to the smithy beside Mira, press **E** and click the ingot. An ordinary recipe spends ingredients when the timer finishes. Cancel during the timer to keep them. Precision smelting has a separate strike meter.
 4. Two ingots and two wood make the permanent miner’s pick. It breaks a seam in two swings and increases yield. Blue sky ore is a different resource used by Mira.
 
 ### Exploring
@@ -76,7 +101,7 @@ The editor includes face shape, skin, eyes, brows, nose, mouth, markings, hair, 
 
 ## 0.8.0 • Guild halls and monster exchanges
 
-**Tab** shows the four settlements. Open **L** to compare prices. Use **Left / Right** to choose a settlement, then **T** to track its broker on foot. Follow the orange ring and HUD compass. Approaching a counter unlocks **L → 0** travel to that broker. At the counter use **E** to trade. Press **1–4** to sell one item or **5–8** for a stack. Check the offer and press **Enter** to confirm. Any other key cancels the quote.
+**Tab** shows the four settlements. Open **L** to compare prices. Use **Left / Right** to choose a settlement, then **T** to track its broker on foot. Follow the orange ring and HUD compass. Approaching a counter unlocks **L → 0** travel to that district’s waystone. At the counter use **E** to trade. Press **1–4** to sell one item or **5–8** for a stack. Check the offer and press **Enter** to confirm. Any other key cancels the quote.
 
 | Settlement | District | Personal property | Guild hall | Member supplies |
 | --- | --- | --- | --- | --- |
@@ -165,7 +190,7 @@ Properties advance during unpaused gameplay. Press **O** in the property menu to
 
 ## 0.5.0 • Hearth and Hammer
 
-**First outing.** From spawn turn around and follow the road south. Use **E** near the wood pile, berry bush, grain and coal. A pair of hares lives past the last houses. Walk back north to the village. The smithy is west of spawn, the kitchen east. Press **Tab**, then **0** for a quick return from the overworld.
+**First outing.** From spawn turn around and follow the road south. Use **E** near the wood pile, berry bush and grain. A pair of hares lives past the last houses. Walk back north to the village. The smithy is west of spawn, the kitchen east. Press **Tab**, then **0** to return from a linked waystone or spend a teleport stone.
 
 **B** opens the field book. Use **Left / Right** or **Tab** inside the book to turn pages. Press **B** to close. The world pauses while browsing. The compass uses north at the top. A pink ring marks a tracked resource, including at the edge of the minimap.
 
@@ -182,13 +207,13 @@ Properties advance during unpaused gameplay. Press **O** in the property menu to
 | Destination | Supplies | Game |
 | --- | --- | --- |
 | Frostwatch | Wood, mushroom, berry | Stag |
-| Sunspire Quarry | Salt, coal | Boar |
-| Amber Bazaar | Wheat, salt, berry | Hare |
-| Reedwater | Salt, mushroom, wood | Boar |
+| Sunspire Quarry | Wood, mushroom, herb | Boar |
+| Amber Bazaar | Wheat, wood, berry | Hare |
+| Reedwater | Berry, mushroom, wood | Boar |
 | Firefly Grove | Mushroom, herb, berry | Stag |
 | Windmill Downs | Wheat, wood | Hare |
-| Ashen Keep | Coal, salt, wood | Boar |
-| Starfall Ruins | Mushroom, coal, salt | Stag |
+| Ashen Keep | Wood, herb | Boar |
+| Starfall Ruins | Mushroom, herb, berry | Stag |
 
 Use **E** at a supply patch. New patches regrow after 35 seconds. Existing sky ore is separate from iron. Look for pale green squares on the minimap for patches and peach dots for game. Hares and stags flee when approached. Boars flee when hit. Use your regular attacks. Hides and meat are collected automatically. Game returns after 48 seconds. Hunting advances separately from the monster leaderboard.
 
@@ -232,7 +257,7 @@ Guild perks stay active when traveling solo. Jun heals in the field only as your
 
 ### Exploration and controls
 
-Press **Tab** for a north-up map. Visit the eight outer waystones on foot. **E** links a stone and grants ten gold once. On the map use **1–8** to travel to linked stones or **0** to return to Bellflower. The map is unavailable inside the dungeon. The minimap shows nearby ore in cyan, enemies in red and people in green. Its gold ring points toward Mira or the red gate.
+Press **Tab** for a north-up map. Visit the eight outer waystones on foot. **E** links a stone and grants ten gold once. On the map use **1–8** to travel to linked stones or **0** to return to Bellflower. The map is unavailable inside the dungeon. The minimap shows nearby waystones in gold, enemies in red and people in green. Its gold ring points toward your current starter objective.
 
 | Key | Action |
 | --- | --- |

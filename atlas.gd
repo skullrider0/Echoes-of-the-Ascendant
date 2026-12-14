@@ -38,7 +38,7 @@ func _draw():
 		label(Vector2(895,140+i*29),", ".join(resources)+"   /   "+g.trades.title(g.trades.GAME[i]),col,14)
 	for i in 4:
 		var lot=project(g.estates.POS[i])
-		var c=GOLD if g.estates.val(i,"owned") else PALE
+		var c=GOLD if g.roads.known(8+i) else PALE
 		draw_rect(Rect2(lot-Vector2(5,5),Vector2(10,10)),c)
 		label(lot+Vector2(-37,21),g.towns.NAMES[i],c,13)
 	label(C+Vector2(-60,-5),"0   Home",GOLD)
@@ -57,18 +57,16 @@ func _draw():
 		var p=project(spot[0])
 		draw_circle(p,3,Color("a3ffbd"))
 		label(p+Vector2(spot[2],2),spot[1],Color("a3ffbd"),13)
-	label(Vector2(678,591),"Squares   Settlements    •    L   Brokers    •    P   Land & guild halls")
+	var origin=g.roads.nearest()
+	var free=origin!=-2 and g.roads.known(origin)
+	label(Vector2(678,578),"Travel free from this waystone" if free else "Travel costs one teleport stone    /    Held %d"%g.data.teleport_stones,GOLD)
+	label(Vector2(678,605),"Click a settlement square or a linked waystone.")
 	label(Vector2(678,633),note if note!="" else "Press E at each waystone to unlock it.",GOLD)
 
 func travel(i):
-	if g.choir.wave: return
-	if i>=0 and not (g.data.visited & (1<<i)):
-		note="Reach "+Map.NAMES[i]+" on foot first."
+	if not g.roads.travel(i):
+		note=g.roads.message
 		queue_redraw()
 		return
-	var dest=Vector3(0,0,17) if i<0 else Map.location(i)+Vector3.BACK*2
-	g.choir.warp(dest)
-	g.frontier.tick(0.)
-	g.tone(660)
 	hide()
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED

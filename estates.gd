@@ -352,13 +352,10 @@ func handle(button):
 	elif button==KEY_TAB:
 		farm=not farm
 	elif button==KEY_0:
-		if not val(i,"owned") and not val(i,"hall"): message="Buy a deed or complete a guild hall first."
-		elif g.choir.wave or g.cabin.inside(): message="Step outside before traveling."
-		else:
+		if g.roads.travel(i+8):
 			close()
-			g.choir.warp(POS[i]+Vector3.BACK*6 if val(i,"owned") else POS[i]+OFFSET[6]+Vector3.BACK*5)
-			g.target=null
 			return
+		message=g.roads.message
 	elif farm:
 		if button>=KEY_1 and button<=KEY_4:
 			chosen=button-KEY_1

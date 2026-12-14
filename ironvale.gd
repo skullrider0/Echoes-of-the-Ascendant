@@ -10,8 +10,7 @@ var inside=false
 var entrance
 var veins=[]
 var hand_pick
-var body_pick
-var tracked_rig
+
 
 func build(world):
 	g=world
@@ -49,10 +48,12 @@ func build(world):
 				var piece=g.part(wall,Vector3(0,.59+k*.93,0),Vector3(2.85,2.35,6.5),"55556a" if k%2 else "62627a",3)
 				piece.material_override=preload("res://geology.gd").material("69574e")
 				piece.rotation.x=.1*(k%3-1)
+			var mineral=(["iron","coal","iron","salt","coal","iron"] if side<0 else ["ore","ore","salt","iron","ore","coal"])[j]
+			var tone={"iron":"ffaa49","salt":"faf4eb","coal":"191825","ore":"53e2ff"}[mineral]
 			for k in 9:
 				var loc=Vector3(-side*1.18,.67+k%3*.55,(int(k/3.)-1)*.82)
-				preload("res://geology.gd").stone(wall,loc,Vector3(.94,.98,1.14),"ffaa49",k+j*9)
-			veins.append({"a":wall,"hp":3,"cool":0.})
+				preload("res://geology.gd").stone(wall,loc,Vector3(.94,.98,1.14),tone,k+j*9)
+			veins.append({"a":wall,"key":mineral,"hp":3,"cool":0.})
 	for i in 30: g.part(tunnel,Vector3(0,.024,i*1.2-17),Vector3(2.1,.07,.26),"725344")
 	hand_pick=tool(g.hand)
 
@@ -65,20 +66,12 @@ func tool(parent):
 	p.hide()
 	return p
 
-func equip():
-	if tracked_rig!=g.hero:
-		tracked_rig=g.hero
-		body_pick=tool(g.hero.sword)
-	for grip in [g.hero.sword,g.hand]:
-		for i in 8: grip.get_child(i).visible=not inside
-	body_pick.visible=inside
-	hand_pick.visible=inside
-
 func visit(enter):
+	if enter: g.belt.saved=g.belt.slot
 	inside=enter
 	g.choir.warp(CENTER+Vector3.BACK*16 if enter else GATE+Vector3.BACK*3)
-	equip()
-	g.say("Loaner pick equipped   •   Approach an amber seam and click" if enter and not g.data.pick else ("Miner’s pick equipped" if enter else "Copperlight foothills"))
+	g.belt.select(1 if enter else g.belt.saved,true)
+	g.say("Blue  Sky ore    •    Amber  Iron    •    Dark  Coal    •    White  Salt" if enter and not g.data.pick else ("Miner’s pick equipped" if enter else "Copperlight foothills"))
 
 func clamp_p(p):
 	var v=p-CENTER
@@ -111,8 +104,8 @@ func mine():
 	if seam.hp<=0:
 		seam.a.hide()
 		seam.cool=75.
-		g.trades.harvest("iron")
-	else: g.say("Iron seam   •   %d / 3"%seam.hp)
+		g.trades.harvest(seam.key)
+	else: g.say("%s seam   •   %d / 3"%[g.trades.title(seam.key),seam.hp])
 
 func tick(dt):
 	for v in veins:

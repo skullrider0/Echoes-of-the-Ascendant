@@ -7,8 +7,8 @@ var actions=[]
 var focus=""
 const LESSONS=[
 	["Welcome to Bellflower","Move with WASD. Hold Shift to sprint. Move the mouse to turn.","V switches camera. Esc opens the menu. F1 replays this guide.","Walk up the road toward Mira, the red-haired smith. Press E to talk."],
-	["The missing bell","Gather two blue ore rocks with E. Face a slime and click to strike.","Chain three clicks, roll with Space, and use Q to pulse. H heals.","Bring two cores and two sky ores to Mira to unlock Bellsmith."],
-	["Your first expedition","Tab opens the map. Look east for Copperlight Mine and west for Fernwood.","Enter with E. Face an amber seam and click three times with the loaner pick.","R exits the mine. Use B to track coal, then return to the village forge."],
+	["The missing bell","Mine two blue seams inside Copperlight Mine. Hunt slimes north of the village.","Chain three clicks, roll with Space, and use Q to pulse. H heals.","Bring two cores and two sky ores to Mira to unlock Bellsmith."],
+	["Your first expedition","Tab opens the map. Look east for Copperlight Mine and west for Fernwood.","Enter with E. Use slot 2 and strike blue or amber stone three times.","R exits the mine. Coal and salt also come from mine walls."],
 	["A place in the guild","Enter the blue diamond hall beside the village road with E.","Walk to the clerk and press E. Select a quest. Return to any branch for payment.","K shows your rank. T opens skills. Befriend companions with F."]]
 
 func tutorial():
@@ -49,7 +49,12 @@ func key(k):
 	g._input(e)
 
 func pointer(e):
-	if not e is InputEventMouseButton or screen()=="": return false
+	if not e is InputEventMouseButton: return false
+	if screen()=="":
+		if e.pressed and e.button_index==MOUSE_BUTTON_RIGHT:
+			g.belt.cycle(1)
+			return true
+		return false
 	if not e.pressed: return true
 	if e.button_index in [MOUSE_BUTTON_RIGHT,MOUSE_BUTTON_MIDDLE]:
 		key(KEY_ESCAPE)
@@ -110,6 +115,7 @@ func _draw():
 			var keys=[KEY_C,KEY_K,KEY_T,KEY_B,KEY_J,KEY_N,KEY_TAB,KEY_P,KEY_L,KEY_F1,KEY_M,KEY_ESCAPE]
 			for i in list.size():
 				button(389+i%2*256,157+int(i/2.)*75,243,59,list[i],menu_link.bind(keys[i]) if i!=11 else KEY_ESCAPE,i==11)
+			hotbar(true)
 		"mirror": atelier()
 		"guild": guild()
 		"skills": skills()
@@ -131,6 +137,9 @@ func _draw():
 			button(1140,35,93,40,"Close",KEY_ESCAPE)
 			button(678,73,256,35,"",KEY_0)
 			button(302,331,55,46,"",KEY_0)
+			for i in 4:
+				var pt=g.atlas.project(g.estates.POS[i])
+				button(pt.x-29,pt.y-12,68,38,"",g.atlas.travel.bind(i+8))
 			for i in 8:
 				var p=g.atlas.project(g.frontier.location(i))
 				button(p.x-62,p.y-36,145,51,"",KEY_1+i)
@@ -191,6 +200,7 @@ func guild():
 			for i in 6: button(339,275+i*53,870,46,"",KEY_1+i)
 		3:
 			for i in 3: button(339,275+i*53,870,46,"",KEY_7+i)
+			button(339,434,870,46,"",KEY_0)
 		4: button(339,540,870,46,"",show_roster)
 	if g.data.assignment:
 		button(906,602,150,45,"Claim",KEY_ENTER,true)
@@ -248,7 +258,7 @@ func hud():
 	for place in [[g.mine.MEADOW,"Hartfield"],[g.mine.PLAIN,"Glasswind Plains"],[g.mine.GROVE,"Fernwood"],[g.mine.GATE,"Copperlight foothills"]]:
 		if g.hero.position.distance_to(place[0])<19:
 			text_at(420,48,place[1],22,WHITE,440,true)
-	if d.quest==1: current="Mira     •     Sky ore %d/2     Cores %d/2"%[d.ore,d.cores]
+	if d.quest==1: current="Copperlight   •   Sky ore %d/2   Cores %d/2"%[d.ore,d.cores]
 	if g.choir.wave or g.cabin.inside(): current="   ·   ".join(task.slice(1))
 	if g.mine.inside: current="Copperlight Mine    /    R   Exit"
 	if g.branch.id>=0: current=g.card.desks[g.branch.id].place+"   /   Adventurers’ Guild    •    R   Exit"
@@ -266,20 +276,25 @@ func hud():
 	if not prompt.begins_with("E ") and not g.cabin.inside(): prompt=""
 	if g.mine.inside:
 		var vein=g.mine.nearest()
-		prompt="Click   •   Iron seam   %d / 3"%vein.hp if vein else ("E    Leave mine" if g.hero.position.z>14 else "Face an amber wall seam")
+		prompt="Click   •   %s seam   %d / 3"%[g.trades.title(vein.key),vein.hp] if vein else ("E    Leave mine" if g.hero.position.z>14 else "Face a mineral seam")
 	elif g.hero.position.distance_to(g.mine.GATE)<4: prompt="E    Enter Copperlight Mine"
 	if g.branch.id>=0: prompt="E    Speak to registrar" if g.hero.position.distance_to(g.branch.HALL+Vector3.FORWARD*3)<3.11 else "Walk toward the registrar"
 	if prompt:
 		plate(435,535,410,40)
 		text_at(443,561,prompt,17,WHITE,394,true)
 	if toast>0 and g.lines:
-		plate(24,588,425,59)
-		for i in mini(2,g.lines.size()): text_at(38,633-i*23,g.lines[-1-i],15,SEA if i==0 else WHITE,394)
-	if g.branch.id<0 and not g.cabin.inside() and not g.mine.inside:
-		dial("pulse",568,646,g.burst,4.,"Q")
-		dial("roll",640,646,g.dash,1.1,"Space")
-		dial("flask",712,646,g.heal_cd,6.,"H ×"+str(d.flasks))
-		if d.buff: dial(g.trades.MEALS[d.buff-1],784,646,d.remaining,90+10*(g.trades.rank("cook")-1),"Meal")
+		plate(24,519,393,59)
+		for i in mini(2,g.lines.size()): text_at(38,564-i*23,g.lines[-1-i],15,SEA if i==0 else WHITE,365)
+	if g.branch.id<0 and not g.cabin.inside():
+		hotbar(false)
+		if not g.mine.inside:
+			dial("pulse",67,644,g.burst,4.,"Q")
+			dial("roll",139,644,g.dash,1.1,"Space")
+			if d.buff: dial(g.trades.MEALS[d.buff-1],211,644,d.remaining,90+10*(g.trades.rank("cook")-1),"Meal")
+	if g.roads.zone>=0:
+		var danger=g.roads.zone==g.roads.raid
+		plate(907,24,189,33)
+		text_at(916,46,"Under attack" if danger else "Safe area",16,"ff987f" if danger else SEA,170,true)
 	plate(1104,655,150,39)
 	text_at(1113,680,"Esc   Menu   ·   F1   Help",13,WHITE,132,true)
 
@@ -390,3 +405,37 @@ func journal_page():
 			button(101,y,1076,53,"",KEY_1+i)
 		for j in 6: text_at(104,449+j*30,lines[[10,11,12,14,15,16][j]],17,GOLD if j in [0,3] else WHITE,1064)
 		text_at(104,641,lines[-1],16,SEA,1060)
+
+func equip_slot(i):
+	key(KEY_ESCAPE)
+	g.belt.select(i)
+
+func hotbar(clickable):
+	var belt=g.belt
+	var y=651 if clickable else 627
+	plate(304,y-6,672,71,"0b1629f0")
+	for i in 10:
+		var x=313+i*66
+		var on=belt.slot==i
+		var item=belt.ITEMS[i]
+		var count=g.data[item] if i>=3 else 1
+		var locked=i==2 and not g.data.sickle
+		plate(x,y,60,59,"306065" if on else "1d3146",6)
+		icon("flask" if i==8 else ("prism" if i==9 else item),x+30,y+31,36)
+		if not count or locked: plate(x,y,60,59,"081329ad",6)
+		var cd=g.heal_cd if i==8 else (g.trades.meal_cd if i>=3 and i<=7 else 0.)
+		if cd>0:
+			plate(x,y,60,59,"091626aa",6)
+			text_at(x,y+36,str(ceili(cd)),19,GOLD,60,true)
+		if on: draw_rect(Rect2(x,y,60,59),Color(GOLD),false,2.)
+		text_at(x+5,y+15,str((i+1)%10),13,GOLD)
+		if i>=3: text_at(x+29,y+54,str(count),13,WHITE,29,true)
+		if locked: text_at(x+6,y+54,"Craft",11,GOLD)
+		if clickable: button(x,y,60,59,"",equip_slot.bind(i))
+	if clickable: return
+	var name_text=belt.LABELS[belt.slot]
+	if belt.slot==1 and not g.data.pick: name_text="Loaner pick"
+	if belt.timer>0: name_text="Drawing   ·   %.1fs"%belt.timer
+	plate(490,y-43,300,34)
+	text_at(494,y-20,name_text,16,GOLD,292,true)
+	if belt.timer>0: plate(490,y-11,maxf(1,300*(1.-belt.timer/belt.duration)),3,SEA)

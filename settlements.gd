@@ -189,12 +189,10 @@ func handle(k):
 		current=posmod(current+(1 if k==KEY_RIGHT else -1),4)
 		message=""
 	elif k==KEY_0:
-		if g.cabin.inside() or g.choir.wave: message="Step outside before traveling."
-		elif g.data.markets & (1<<current):
+		if g.roads.travel(current+8):
 			close()
-			g.choir.warp(counters[current].a.position+Vector3.BACK*2)
-			tick()
-		else: message="Discover the counter first. T tracks it on the minimap."
+			return
+		message=g.roads.message
 	elif k==KEY_T:
 		tracking=current
 		close()

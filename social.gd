@@ -200,7 +200,7 @@ func target(i,dt):
 		j.wait+=dt
 		if i==1 and val(i,"route")==1 and val(i,"practice")==0:
 			# Patrol between two sentries until Kite defeats a local creature.
-			return Map.location(7)+Vector3(10 if int(j.wait/7.)%2==0 else -10,0,-4).rotated(Vector3.UP,-7*PI/4.)
+			return Map.location(7)+Vector3(16 if int(j.wait/12.)%2==0 else -16,0,-31).rotated(Vector3.UP,-7*PI/4.)
 		# Visit three work points before returning with the contract.
 		var step=val(i,"practice")
 		var waypoint=destination(i)+[Vector3(4,0,2),Vector3(-7,0,2),Vector3.ZERO][mini(step,2)]

@@ -3,9 +3,9 @@ extends RefCounted
 const MAP=preload("res://frontier.gd")
 const SUPPLIES=["iron","coal","wood","herb","berry","wheat","cap","salt"]
 const PATCHES=[
-	["wood","cap","berry"],["salt","coal","coal"],["wheat","salt","berry"],
-	["salt","cap","wood"],["cap","herb","berry"],["wheat","wood","wheat"],
-	["coal","salt","wood"],["cap","coal","salt"]]
+	["wood","cap","berry"],["wood","cap","herb"],["wheat","wood","berry"],
+	["berry","cap","wood"],["cap","herb","berry"],["wheat","wood","wheat"],
+	["wood","herb","wood"],["cap","herb","berry"]]
 const GAME=["stag","boar","hare","boar","stag","hare","boar","stag"]
 const MEALS=["bread","skewer","soup","stew","pie"]
 const LABELS={"cap":"mushroom","ore":"sky ore","cores":"core","pick":"Miner’s pick","sickle":"Gatherer’s sickle","boots":"Trail boots","guard":"Steel lining","prism":"Starsteel charm","bread":"Berry bread","skewer":"Roast skewer","soup":"Forest soup","stew":"Hunter’s stew","pie":"Harvest pie"}
@@ -30,6 +30,7 @@ var d
 var objects=[]
 var stations=[]
 var animals=[]
+var herds=[]
 var book
 var page=0
 var note=""
@@ -112,23 +113,36 @@ func build(world):
 		for j in 6:
 			var offset=Vector3((j%3-1)*5.5+1,0,7+5*int(j/3.))
 			spawn_patch(art,origin+offset.rotated(Vector3.UP,-PI*i/4.),PATCHES[i][j%3])
-		for side in [-1,1]:
-			spawn_game(art,origin+Vector3(11*side,0,7).rotated(Vector3.UP,-PI*i/4.),GAME[i])
-	for row in [[-5,20,"wood"],[5,21,"berry"],[5,25,"wheat"],[-5,27,"coal"]]:
+		var clearing=origin+Vector3.BACK.rotated(Vector3.UP,-PI*i/4.)*51.
+		if GAME[i]=="stag": spawn_herd(art,clearing,5)
+		else:
+			for side in [-1,1]: spawn_game(art,clearing+Vector3(6*side,0,0),GAME[i])
+	spawn_herd(art,g.mine.MEADOW,8)
+	for row in [[-5,20,"wood"],[5,21,"berry"],[5,25,"wheat"]]:
 		spawn_patch(art,Vector3(row[0],0,row[1]),row[2])
 	for j in 8:
 		var dir=Vector3.FORWARD.rotated(Vector3.UP,j*PI/4.)
-		spawn_game(art,g.mine.MEADOW+dir*7,"stag")
 		spawn_patch(art,g.mine.GROVE+dir*6,"herb")
 		spawn_patch(art,g.mine.GROVE+dir*8.6,"cap")
-	spawn_game(art,Vector3(-9,0,30),"hare")
-	spawn_game(art,Vector3(9,0,31),"hare")
+	spawn_game(art,Vector3(-9,0,43),"hare")
+	spawn_game(art,Vector3(9,0,44),"hare")
 
 func spawn_patch(art,v,key):
 	var a=art.patch(v,key)
 	var obj={"a":a,"key":key,"title":"Harvest "+title(key),"cool":0.}
 	g.tag(a,title(key),1.65).visibility_range_end=11
 	objects.append(obj)
+
+func spawn_herd(art,origin,count):
+	var herd=preload("res://herd.gd").new(origin)
+	herds.append(herd)
+	for j in count:
+		var p=origin+Vector3.RIGHT.rotated(Vector3.UP,TAU*j/count)*(2.8+j%2*1.4)
+		spawn_game(art,p,"stag")
+		var deer=animals.back()
+		deer.herd=herds.size()-1
+		deer.goal=p
+		herd.members.append(deer)
 
 func spawn_game(art,v,key):
 	var animal=art.animal(v,key)
@@ -141,7 +155,7 @@ func mineral(key):
 	return key in ["iron","coal","salt","ore"]
 
 func amount(key):
-	return 1+((d.pick+d.prospecting) if mineral(key) else d.sickle)+int(bonus(5))+int(rank("gather")>=4)
+	return 1+((d.pick+d.prospecting) if mineral(key) else (d.sickle if g.belt.slot==2 else 0))+int(bonus(5))+int(rank("gather")>=4)
 
 func harvest(key):
 	var n=amount(key)
@@ -258,6 +272,7 @@ func hunt(radius,skill,damage):
 
 func tick(dt):
 	meal_cd=maxf(0.,meal_cd-dt)
+	for herd in herds: herd.update(g.hero.position,dt)
 	if clock>0:
 		clock=maxf(0.,clock-dt)
 		d.remaining=ceili(clock)
@@ -277,20 +292,29 @@ func tick(dt):
 				f.label.text=title(f.key)
 				a.show()
 			continue
-		if g.hero.position.distance_squared_to(f.home)>1600: continue
+		if g.hero.position.distance_squared_to(f.home)>4225: continue
 		var away=a.position-g.hero.position
 		f.fear=maxf(0.,f.fear-dt)
 		var fleeing=f.fear>0 or (f.key!="boar" and away.length()<3.7)
 		var speed=3.65 if fleeing else .86
-		f.phase+=dt*speed
+		if not f.has("herd"): f.phase+=dt*speed
 		var dest=f.home+Vector3(sin(f.phase*.47)*3,0,cos(f.phase*.33)*2)
 		if fleeing: dest=a.position+away.normalized()*4
 		dest=f.home+(dest-f.home).limit_length(6.)
+		if f.has("herd"):
+			fleeing=herds[f.herd].alarm>0
+			dest=f.goal
+			speed=5.7 if fleeing else 1.85
 		var delta=dest-a.position
-		if delta.length()>.04:
+		var graze=false
+		if f.has("herd"):
+			graze=not fleeing and delta.length()<.85 and fmod(herds[f.herd].phase,18.)<4.
+			f.head.rotation.x=move_toward(f.head.rotation.x,-1.94 if graze else (.1 if fleeing else 0.),dt*3.)
+			if not graze: f.phase+=dt*(3.35 if fleeing else 1.7)
+		if delta.length()>.04 and not graze:
 			a.rotation.y=atan2(-delta.x,-delta.z)
 			a.position=a.position.move_toward(dest,speed*dt)
-		for j in 4: f.legs[j].rotation.x=sin(f.phase*4)*(.53 if fleeing else .22)*(1 if j in [0,3] else -1)
+		for j in 4: f.legs[j].rotation.x=sin(f.phase*4)*(0. if graze else (.53 if fleeing else .22))*(1 if j in [0,3] else -1)
 	var msg=""
 	if d.buff>0: msg="%s   %ds"%[title(MEALS[d.buff-1]),d.remaining]
 	if track!="" and not g.choir.wave:
@@ -304,7 +328,7 @@ func tick(dt):
 	readout.text=msg
 
 func nearest():
-	if track=="iron": return g.mine.entrance
+	if mineral(track): return g.mine.entrance
 	var best=INF
 	var found=null
 	for node in animals if track in GAME else objects:

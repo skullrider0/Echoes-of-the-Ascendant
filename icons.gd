@@ -26,6 +26,12 @@ func poly(points,c):
 func icon(key,x,y,size_px=42):
 	draw_set_transform(Vector2(x,y),0,Vector2.ONE*size_px/48.)
 	match key:
+		"sword":
+			poly([[-11,7],[11,-19],[21,-21],[19,-11],[-7,12]],"9ce1ef")
+			poly([[-10,9],[21,-21],[11,-19]],WHITE)
+			line([-18,18],[-7,7],"b9794c",5)
+			line([-17,1],[-1,17],GOLD,4)
+			draw_circle(Vector2(-9,9),3,Color(SEA))
 		"ingot","iron":
 			poly([[-21,9],[-12,-7],[16,-15],[22,1],[12,12],[-12,17]],"57758e")
 			poly([[-21,9],[-12,-7],[16,-15],[8,1]],"d5e9f2")

@@ -49,7 +49,7 @@ func run():
 	assert(ui.screen()=="guide")
 	for i in 4: await click(980,486)
 	assert(ui.screen()=="" and game.data.introduced)
-	for obj in game.trades.objects+game.rocks:
+	for obj in game.trades.objects:
 		for wall in game.walls:
 			var delta=obj.a.global_position-wall.global_position
 			if absf(delta.x)<3.45 and absf(delta.z)<3.9:

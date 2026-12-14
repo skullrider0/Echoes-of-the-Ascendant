@@ -4,6 +4,14 @@
 
 No pending changes recorded.
 
+## 0.13.0 — 2026-12-14
+
+- Added a ten-slot hotbar with tool models, cooldowns, inventory counts and a timed sword draw.
+- Moved all four mineable resources into regenerating rock walls. Updated the map, starter guidance, regional resources and gathering tracker.
+- Added four deer herds with grazing, shared threat response and regrouping.
+- Protected 13 settlement areas. Added an invasion entry point for future world events. No automatic invasion schedule is enabled.
+- Centralized waystone travel, added 20-gold single-use teleport stones at public registrars and removed free remote broker and property visits.
+
 ## 0.12.0 — 2026-12-14
 
 - Added the optional Raven preset, three two-tone hair colors, new swept locks, layered eyes, blinking, shaped armor, gauntlets, boots and pleated cloaks.

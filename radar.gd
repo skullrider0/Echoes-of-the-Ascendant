@@ -35,8 +35,8 @@ func _draw():
 		for h in g.walls:
 			if h.position.distance_to(g.hero.position)>32: continue
 			draw_rect(Rect2(point(h.position)-Vector2(8,9),Vector2(16,18)),Color("775e62"))
-		for r in g.rocks:
-			if r.a.visible and r.a.position.distance_to(g.hero.position)<34: draw_circle(point(r.a.position),3.,Color.CYAN)
+		for post in g.roads.posts:
+			if post.a.position.distance_to(g.hero.position)<38: draw_circle(point(post.a.position),5,GOLD)
 		for obj in g.trades.objects:
 			if obj.a.visible and obj.a.position.distance_to(g.hero.position)<33:
 				var color=Color("ffa83d") if obj.has("station") else Color("dbf793")
@@ -49,7 +49,10 @@ func _draw():
 			if tracked: draw_arc(point(tracked.position),6,0,TAU,20,Color("ff78dd"),3.)
 		for f in g.folk:
 			draw_circle(point(f.a.position),4.,Color("9df5ae"))
-		var goal=g.folk[0].a if g.data.quest<2 else g.choir.gate.a
+		var goal=g.folk[0].a
+		if g.data.quest==1 and g.data.ore<2: goal=g.mine.entrance
+		elif g.data.quest==1 and g.data.cores<2: goal=g.mobs[0].a if g.mobs[0].a.visible else g.mobs[1].a
+		elif g.data.quest==2: goal=g.choir.gate.a if g.data.won else g.mobs[6].a
 		draw_arc(point(goal.position),7,0,TAU,24,GOLD,2.,true)
 	else:
 		if g.choir.warning.visible:

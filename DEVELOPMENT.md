@@ -136,3 +136,18 @@ The two test commands above remain current. The interface suite covers the Raven
 - regalia.gd attaches armor, sleeves and cloak to existing pivots. atelier_mesh.gd provides tapered curves and raised plates. Check turning, sprint, roll, mining, equipment and cape clipping in both camera modes.
 - creature_mesh.gd combines static parts per bone, grouping glow separately. Cache keys include the visual variant. Add any new animated joint to both capture and reconstruction. Never share a mutable pose or flash material across enemies.
 - docs/model-preview.jpg is an offline projection of the constructed meshes. Desktop verification should cover material colors, alpha, glow, edge aliasing and performance in a dense pack.
+
+## 0.13.0 field systems
+
+Run the two previous checks and this third scenario. Expect four additional PASS lines and no errors.
+
+```sh
+godot --headless --script test_field.gd --quit-after 100
+```
+
+The scenario recreates user://field-test.json. It covers hostile placement, invasion cleanup, herd behavior, mineral location, paid and free travel, inventory use and both camera tool models.
+
+- belt.gd owns slot selection and draw state. Tool presentation follows the current character rig. Slot selection resets on launch. Keep attack validation at impact as well as at input.
+- roads.gd handles all overworld travel. Use roads.travel for new menu paths. Keep choir.warp for interior transfers, respawns and approved travel. Save defaults add teleport_stones and the four-bit town_links mask. Existing discoveries, deeds and halls also grant destination access.
+- roads.start_invasion(zone, seconds) is a local simulation hook. Zone 0 is Bellflower, 1–4 follow district order and 5–12 follow clockwise waystone order. Only one event may run at a time. The game has no network scheduler. End or expire events before unloading a world. Raid state resets on restart.
+- ironvale.gd assigns minerals to mine walls. Keep mineral keys out of wild patch tables. herd.gd coordinates each group's route, spacing and alarm. Individual animals retain health, movement and respawn state.

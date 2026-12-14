@@ -54,12 +54,8 @@ func build(world):
 			else:
 				add(tree,U*h*.5,Vector3(3.8,h,3.8),GROUND[i],2).rotation.z=rng.randf_range(-.32,.32)
 		for s in [-1,1]:
-			var vein=g.group(g,site.to_global(Vector3(6*s,0,3)))
-			preload("res://geology.gd").deposit(vein,"53e2ff")
-			g.tag(vein,"Sky ore",1.86)
-			g.rocks.append({"a":vein,"cool":0.,"title":"Mine sky ore"})
 			var enemy=g.mobs[0].duplicate()
-			var m=g.group(g,site.to_global(Vector3(s*10,0,-4)))
+			var m=g.group(g,site.to_global(Vector3(s*16,0,-31)))
 			enemy.merge({"a":m,"home":m.position,"label":g.tag(m,"",2.2),"hp":85+i*7,"max":85+i*7,"region":i},true)
 			g.mobs.append(enemy)
 		landmark(site,i)

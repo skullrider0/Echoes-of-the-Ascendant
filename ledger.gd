@@ -1,7 +1,7 @@
 extends RefCounted
 
 # Additive schema. Missing fields in an original save keep their defaults.
-const EXTRA={"introduced":false,"schema":1,"gold":0,"blade":0,"coat":0,"flasks":2,"kite":0,"pip":0,"bond":0,"clears":0,"hour":8.0,"orders":0,"shared":false,"muted":false}
+const EXTRA={"teleport_stones":0,"town_links":0,"introduced":false,"schema":1,"gold":0,"blade":0,"coat":0,"flasks":2,"kite":0,"pip":0,"bond":0,"clears":0,"hour":8.0,"orders":0,"shared":false,"muted":false}
 var blocked=false
 var message=""
 
@@ -49,6 +49,7 @@ func load_into(path,state):
 	if obj.has("district_version") and not obj.has("card_version"):
 		if not FileAccess.file_exists(path+".v08.bak") and DirAccess.copy_absolute(path,path+".v08.bak")!=OK:
 			return fail("Card backup failed.")
+	if obj.get("town_links",0)>15: return fail("Invalid waystone links.")
 	if obj.get("district_version",1)!=1 or obj.get("markets",0)>15: return fail("Unsupported settlement save.")
 	if obj.get("estate_version",0)==2 and not obj.has("district_version"):
 		if not FileAccess.file_exists(path+".v07.bak") and DirAccess.copy_absolute(path,path+".v07.bak")!=OK:

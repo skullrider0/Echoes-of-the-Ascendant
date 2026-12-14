@@ -11,7 +11,8 @@ var menu_ui=preload("res://interface.gd").new()
 var mine=preload("res://ironvale.gd").new()
 var folk=[]
 var mobs=[]
-var rocks=[]
+var roads=preload("res://roads.gd").new()
+var belt=preload("res://belt.gd").new()
 var walls=[]
 var t=0.
 var hp=100.
@@ -138,7 +139,8 @@ func animate_player(dt,dir,roll):
 	var dip=sin(PI*roll)
 	hand.position=Vector3(.32+.31*x-.23*swing.y,-.29+.16*x+.08*swing.y-.55*dip,-.57-.16*swing.y)
 	hand.rotation=Vector3(-.99+(.52*x if combo==2 else .13*x),-.86*x,.09-.46*x)
-	if not mine.inside: slash_trail(dt,u)
+	if belt.slot==0 and belt.timer<=0: slash_trail(dt,u)
+	else: ribbon.mesh.clear_surfaces()
 	if u>=.46 and not impact:
 		impact=true
 		strike(special)
@@ -265,14 +267,9 @@ func _ready():
 		var a=actor(Vector3(row[1],0,row[2]),row[3],row[3])
 		a.rotation.y=PI
 		folk.append({"a":a,"title":row[0],"label":tag(a,row[0],2.36),"cool":0.,"xp":0,"home":a.position,"back":false,"pending":null})
-	for v in [Vector3(-4,0,8),Vector3(4,0,1),Vector3(-5,0,-4),Vector3(5,0,-9)]:
-		var r=group(self,v)
-		preload("res://geology.gd").deposit(r,"53e2ff")
-		tag(r,"Sky ore",1.55)
-		rocks.append({"a":r,"cool":0.,"title":"Mine sky ore"})
 	for i in 7:
 		var boss=i==6
-		var p=Vector3(0,0,-25) if boss else Vector3(4*(1 if i%2 else -1),0,-3-6*floor(i/2.))
+		var p=Vector3(0,0,-64) if boss else Vector3((10+6*floor(i/2.))*(1 if i%2 else -1),0,-31-7*floor(i/2.))
 		var m=group(self,p)
 		var life=330 if boss else 55
 		mobs.append({"a":m,"home":p,"boss":boss,"hp":life,"max":life,"cool":1.,"resp":0.,"label":tag(m,"",1.55),"marked":false})
@@ -302,6 +299,8 @@ func _ready():
 	atlas.hide()
 	trades.build(self)
 	mine.build(self)
+	belt.build(self)
+	roads.build(self)
 	towns.g=self
 	estates.build(self)
 	towns.build(self)
@@ -385,20 +384,17 @@ func interact():
 		trades.use(target)
 		return
 	if target in folk: social.jobs[target.id].pause=maxf(6.,social.jobs[target.id].pause)
+	if target in roads.posts:
+		roads.tick(0.)
+		menu_ui.key(KEY_TAB)
+		return
 	if target in frontier.shrines:
 		frontier.attune(target)
 		return
 	if target==choir.gate:
 		choir.enter()
 		return
-	if target in rocks:
-		if not target.a.visible: return
-		tone(740)
-		target.cool=24.
-		target.a.hide()
-		trades.harvest("ore")
-		return
-	elif target==folk[0]:
+	if target==folk[0]:
 		if data.quest==0:
 			data.quest=1
 			say("Mira   “The Crown stole our bell’s voice. Bring two sky ores”")
@@ -412,7 +408,7 @@ func interact():
 		elif data.clears: say("Mira   “Your %d Choir victories have become a tavern song.”"%data.clears)
 		elif data.won: say("Mira   “Press E beneath the red gate. Follow the bells.”")
 		elif data.quest==2: say("Mira   “Follow the road through the red gate, Bellsmith.”")
-		else: say("Mira   “Blue crystals by the road. Slimes in the meadow.”")
+		else: say("Mira   “Blue seams at Copperlight. Slimes north of town.”")
 	elif target==folk[2]:
 		hp=100
 		say("Jun   “Drink up. Next time, dodge when they turn red.”   + Full HP")
@@ -484,6 +480,9 @@ func _input(e):
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
+		if KEY_0<=e.keycode and e.keycode<=KEY_9:
+			belt.select(posmod(e.keycode-KEY_1,10))
+			return
 		if e.keycode==KEY_T:
 			talents.show()
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
@@ -573,15 +572,18 @@ func _input(e):
 			dodge=direction()
 			if dodge==Vector3.ZERO: dodge=-hero.basis.z
 			roll_yaw=atan2(-dodge.x,-dodge.z)
-		if e.keycode==KEY_Q and burst<=0 and cd<=0 and dash<=1.1-ROLL:
+		if e.keycode==KEY_Q and belt.slot==0 and belt.timer<=0 and burst<=0 and cd<=0 and dash<=1.1-ROLL:
 			begin_cut(true)
 	if paused or journal.get_parent().visible or atlas.visible or trades.opened() or estates.opened() or towns.opened() or card.opened() or mirror.opened(): return
+	if e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_DOWN]:
+		belt.cycle(1 if e.button_index==MOUSE_BUTTON_WHEEL_DOWN else -1)
+		return
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.003
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
 	if branch.id<0 and not cabin.inside() and e is InputEventMouseButton and e.pressed and e.button_index==1 and dash<=1.1-ROLL:
-		if cd<=0: begin_cut(false)
-		elif cd<.24: buffered=true
+		if cd<=0: belt.use()
+		elif cd<.24 and belt.slot<2: buffered=true
 
 func direction():
 	return Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),0,int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized().rotated(U,yaw)
@@ -602,9 +604,11 @@ func ring(pos,r,c):
 	tw.tween_callback(a.queue_free)
 
 func strike(skill):
-	if mine.inside:
+	if belt.timer>0: return
+	if mine.inside and belt.slot==1:
 		mine.mine()
 		return
+	if belt.slot!=0 or mine.inside or roads.safe(hero.position): return
 	var radius=5 if skill else 3
 	if skill: ring(hero.position,radius,"ffe883")
 	tone(330 if skill else 155)
@@ -737,6 +741,7 @@ func tick_enemy(m,dt):
 		a.hide()
 		return
 	if not a.visible:
+		if m.has("invasion"): return
 		m.resp-=dt
 		if m.resp>0: return
 		a.show()
@@ -746,24 +751,35 @@ func tick_enemy(m,dt):
 		m.cool=1.
 	var v=hero.position-a.position
 	var reach=3.6 if m.boss else [1.85,2.45,2.15,2.1][m.rig.kind]
-	var alert=v.length()<9 and (hero.position.z<2 or m.has("region")) and hero.position.distance_to(m.home)<17
+	if roads.safe(a.position):
+		a.position=m.home
+		m.cool=1.
+		return
+	var alert=v.length()<9 and not roads.safe(hero.position) and hero.position.distance_to(m.home)<17
+	var goal=m.home
+	if m.has("invasion") and roads.raid>=0:
+		goal=roads.centers[roads.raid]+Vector3(m.home.x-roads.centers[roads.raid].x,0,-2)
+		alert=roads.area(hero.position)==roads.raid and v.length()<23
 	var wind=alert and m.cool<.52
-	var dest=hero.position if alert else m.home
+	var dest=hero.position if alert else goal
 	if not wind and (not alert or v.length()>reach*.7):
-		a.position=a.position.move_toward(dest,dt*(3.5 if m.boss else [2.4,1.95,4.25,3.3][m.rig.kind]))
-	a.rotation.y=atan2(-v.x,-v.z)
+		if a.position!=dest:
+			var next=a.position.move_toward(dest,dt*(3.5 if m.boss else [2.4,1.95,4.25,3.3][m.rig.kind]))
+			a.position=m.home if roads.safe(next) else next
+	var facing=v if alert else dest-a.position
+	if facing.length_squared()>.0001: a.rotation.y=atan2(-facing.x,-facing.z)
 	a.scale=Vector3.ONE*(1.62 if m.boss else 1.)
 	if v.length()<36: m.rig.pose(dt,not wind and a.position.distance_to(dest)>.1 and (not alert or v.length()>reach*.7),m.cool)
 	m.label.visible=v.length()<10
 	m.label.text=("Hollow Crown" if m.boss else m.rig.SPECIES[m.rig.kind])+"   "+str(m.hp)
 	m.label.modulate=Color.RED if wind else Color.WHITE
-	if v.length()<reach or m.cool<.52:
+	if alert and (v.length()<reach or m.cool<.52):
 		m.cool-=dt
 		if m.cool<=0:
 			ring(a.position,reach,"ff525c")
 			m.rig.swing=.32
 			m.cool=1.55
-			if v.length()<reach:
+			if alert and v.length()<reach:
 				var before=hp
 				hurt(26 if m.boss else [10,18,12,15][m.rig.kind])
 				if m.rig.kind==3 and hp<before: m.hp=mini(m.max,m.hp+4)
@@ -818,6 +834,7 @@ func _process(dt):
 	t+=dt
 	talents.tick(dt)
 	mine.tick(dt)
+	roads.tick(dt)
 	time_of_day(dt)
 	frontier.tick(dt)
 	trades.tick(dt)
@@ -856,25 +873,22 @@ func _process(dt):
 	hero.visible=cam.position.distance_to(hero.position+U*1.63)>.7
 	hand.visible=not hero.visible
 	animate_player(dt,dir,roll)
-	mine.equip()
+	belt.animate(dt)
 	if choir.wave: choir.tick(dt)
 	else:
 		for m in mobs: tick_enemy(m,dt)
 	for f in folk: tick_folk(f,dt)
-	for r in rocks:
-		r.cool-=dt
-		r.a.visible=r.cool<=0
 	target=null
 	var dist=3.1
 	towns.tick()
-	for f in card.desks+towns.counters+estates.objects+frontier.shrines+rocks+trades.objects+folk:
+	for f in card.desks+towns.counters+estates.objects+frontier.shrines+roads.posts+trades.objects+folk:
 		var d=f.a.global_position.distance_to(hero.position)
 		if f.a.visible and d<dist and (not f in folk or target==null or (target in folk and not social.active(f.id))):
 			dist=d
 			target=f
 	if data.won and not choir.wave and hero.position.distance_to(choir.gate.a.position)<3.3: target=choir.gate
 	if choir.wave: target=null
-	var task=["Find Mira by the road","Bring Mira 2 ore and 2 cores","Defeat the Crown beyond the red gate"][int(data.quest)]
+	var task=["Find Mira by the road","Copperlight ore and slime cores","Defeat the Crown beyond the red gate"][int(data.quest)]
 	if data.won: task="E at the red gate   •   Choir clears  %d"%data.clears
 	if choir.wave: task="Sunken Choir   •   Wave %d / 3    R   Retreat"%choir.wave
 	if choir.wave and choir.warning.visible: task="MOVE   /   Leave the violet circle!"
@@ -921,9 +935,17 @@ func check_game():
 	hero.visible=true
 	target=folk[0]
 	interact()
+	mine.visit(true)
+	belt.timer=0.
 	for i in 2:
-		target=rocks[i]
-		interact()
+		hero.position=mine.CENTER+Vector3(2,0,12-i*6)
+		hero.rotation.y=-PI/2
+		for j in 3: strike(false)
+	assert(data.ore==2)
+	mine.visit(false)
+	belt.timer=0.
+	hero.rotation.y=0
+	for i in 2:
 		hero.position=mobs[i].a.position+Vector3.BACK
 		for j in 3:
 			begin_cut(false)
@@ -1142,6 +1164,7 @@ func test_trades():
 	hero.position=mine.GATE+Vector3.BACK*2
 	interact()
 	assert(mine.inside and mine.hand_pick.visible)
+	belt.animate(.5)
 	hero.position=mine.CENTER+Vector3(-2,0,12)
 	hero.rotation.y=PI/2
 	for j in 3: strike(false)
@@ -1152,6 +1175,7 @@ func test_trades():
 	assert(mine.veins[0].a.visible)
 	for j in 3: strike(false)
 	mine.visit(false)
+	belt.animate(1.)
 	data.coal=1
 	data.ingot=0
 	hero.position=Vector3.ZERO
@@ -1238,8 +1262,9 @@ func test_estates():
 	land.handle(KEY_1)
 	land.handle(KEY_ENTER)
 	assert(land.val(0,"owned") and data.gold==1965 and data.seed_wheat==2)
+	hero.position=roads.HOME
 	land.handle(KEY_0)
-	assert(not land.opened() and hero.position.distance_to(land.POS[0])<8)
+	assert(not land.opened() and roads.nearest()==8 and hero.position.distance_to(roads.posts[1].a.position)<2)
 	var bed=land.plots[0].beds[0]
 	hero.position=bed.a.position
 	target=bed

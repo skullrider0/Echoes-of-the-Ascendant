@@ -79,6 +79,7 @@ func _draw():
 			row(5,"Sunken Choir","%d clears"%d.clears)
 		3:
 			for i in 3: row(i,card.SKILLS[i]+"     "+["+2 attack","−1 damage taken","+1 ore"][i],"%d / 5    ·    Learn"%d[card.SKILLS[i].to_lower()],true)
+			row(3,"Teleport stone    ·    %d in pack"%d.teleport_stones,"Buy    ·    %dg"%g.roads.PRICE,true)
 			row(4,"Available points",str(card.points()))
 			row(5,"Earn one point every two contracts","Maximum 15")
 		4:
