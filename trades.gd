@@ -60,6 +60,7 @@ func rank(key):
 	return mini(10,1+int(d[key]/4.))
 
 func earn(key):
+	g.card.record(key)
 	var old=rank(key)
 	d[key]+=1
 	if rank(key)>old: g.say("Profession   /   %s reached Lv %d"%[key.capitalize(),rank(key)])
@@ -128,7 +129,7 @@ func mineral(key):
 	return key in ["iron","coal","salt","ore"]
 
 func amount(key):
-	return 1+(d.pick if mineral(key) else d.sickle)+int(bonus(5))+int(rank("gather")>=4)
+	return 1+((d.pick+d.prospecting) if mineral(key) else d.sickle)+int(bonus(5))+int(rank("gather")>=4)
 
 func harvest(key):
 	var n=amount(key)

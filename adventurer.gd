@@ -14,6 +14,7 @@ var phase=0.
 var stride=0.
 var armed=true
 var game
+var frame=1.
 const INK="222039"
 const GOLD="ffcc71"
 const SKIN="ffd7be"
@@ -22,7 +23,13 @@ func joint(parent,pos):
 	return game.group(parent,pos)
 
 func shape(parent,pos,size,c,k=1):
-	return game.part(parent,pos,size,c,k)
+	if k==1 and head!=null and (parent==head or head.is_ancestor_of(parent)):
+		size.y*=2.
+	var mesh=game.part(parent,pos,size,c,k)
+	if k==1 and parent==head:
+		mesh.mesh.radial_segments=24
+		mesh.mesh.rings=14
+	return mesh
 
 func equip(parent):
 	var grip=joint(parent,Vector3.ZERO)
@@ -36,71 +43,71 @@ func equip(parent):
 	shape(grip,-Vector3.UP*.19,Vector3.ONE*.085,GOLD)
 	return grip
 
-func build(world,hair,coat,style):
+const Design=preload("res://appearance.gd")
+func build(world,hair,coat,style,profile=null):
+	var player=profile!=null
+	var v=Design.profile(profile if player else {})
+	if player:
+		hair=Design.HAIR[v[9]]
+		coat=Design.COATS[v[14]]
+	else:
+		v[8]=[0,4,1,2,5][style]
+		v[1]=[0,2,1,0,3][style]
+		v[2]=style%4
+		v[3]=style%6
+		v[4]=style%4
+	var metal=Design.METALS[v[16]]
+	var skin=Design.SKINS[v[1]]
+	frame=[1.,.88,1.13][v[12]]
+	scale=Vector3.ONE*[1.,.93,1.07][v[13]]
+
 	game=world
 	var dark=Color(coat).darkened(.46)
 	var shade=Color(hair).darkened(.32)
 	var lining=["d33e52","ffc058","58e6cb","ffabc8","ffce63"][style]
+	if player: lining=Design.SCARVES[v[15]]
 	root=joint(self,Vector3.UP*.91)
 	body=joint(root,Vector3.ZERO)
+	body.scale.x=frame
 	shape(body,Vector3.UP*.185,Vector3(.43,.5,.285),dark,3)
 	shape(body,Vector3.UP*.33,Vector3(.48,.29,.305),coat)
-	shape(body,Vector3.UP*.41,Vector3(.17,.22,.16),SKIN,3)
+	shape(body,Vector3.UP*.41,Vector3(.17,.22,.16),skin,3)
 	# Embroidered split coat, belt, cross-body sash and satchel
 	shape(body,Vector3(0,-.045,0),Vector3(.54,.26,.39),coat,3)
-	shape(body,Vector3(0,-.165,0),Vector3(.55,.035,.4),GOLD,3)
+	shape(body,Vector3(0,-.165,0),Vector3(.55,.035,.4),metal,3)
 	shape(body,Vector3(0,.23,-.144),Vector3(.068,.49,.04),"63394a",0).rotation.z=.78
 	shape(body,Vector3.UP*.052,Vector3(.467,.093,.355),INK,3)
-	shape(body,Vector3(0,.05,-.169),Vector3(.105,.09,.04),GOLD,0)
+	shape(body,Vector3(0,.05,-.169),Vector3(.105,.09,.04),metal,0)
 	shape(body,Vector3(-.215,.025,.075),Vector3(.13,.155,.15),"984e36",0)
 	cloth=joint(body,Vector3(0,.375,.118))
 	for s in [-1,1]:
 		var flap=joint(cloth,Vector3(.084*s,0,0))
 		flap.rotation.z=s*.15
 		shape(flap,Vector3(0,-.385,0),Vector3(.244,.78,.055),dark,3)
-		shape(flap,Vector3(0,-.761,0),Vector3(.245,.042,.056),GOLD,3)
+		shape(flap,Vector3(0,-.761,0),Vector3(.245,.042,.056),metal,3)
 		shape(flap,Vector3(0,-.5,.033),Vector3(.084,.084,.015),lining,0).rotation.z=.785
 	for i in 2:
 		var ribbon=joint(cloth,Vector3(.025,.058,.085))
 		ribbon.rotation.z=.41+i*.34
 		var size=.49-i*.135
 		shape(ribbon,Vector3.DOWN*size*.5,Vector3(.093,size,.034),lining,0)
-		shape(ribbon,Vector3.DOWN*(size-.039),Vector3(.095,.024,.036),GOLD,0)
+		shape(ribbon,Vector3.DOWN*(size-.039),Vector3(.095,.024,.036),metal,0)
 	shape(body,Vector3.UP*.437,Vector3(.435,.145,.39),lining)
-	shape(body,Vector3(0,.406,-.192),Vector3(.103,.105,.04),GOLD,0).rotation.z=.785
+	shape(body,Vector3(0,.406,-.192),Vector3(.103,.105,.04),metal,0).rotation.z=.785
 	head=joint(body,Vector3.UP*.487)
-	shape(head,Vector3.UP*.169,Vector3(.445,.45,.411),SKIN)
-	shape(head,Vector3(0,.241,.044),Vector3(.534,.524,.492),hair)
-	shape(head,Vector3(0,.179,.102),Vector3(.491,.43,.383),shade)
-	shape(head,Vector3(0,.098,-.19),Vector3(.054,.011,.013),"ae595e")
-	for s in [-1,1]:
-		var eye=joint(head,Vector3(.089*s,.167,-.185))
-		eye.rotation.y=-s*.39
-		shape(eye,Vector3.ZERO,Vector3(.106,.099,.034),"fff8f8")
-		shape(eye,Vector3(0,0,-.014),Vector3(.069,.1,.025),INK)
-		shape(eye,Vector3(0,-.012,-.025),Vector3(.055,.061,.011),"199eb4")
-		shape(eye,Vector3(0,.007,-.031),Vector3(.029,.064,.009),INK)
-		shape(eye,Vector3(-.011,.021,-.037),Vector3.ONE*.017,"ffffff")
-		shape(eye,Vector3(0,.045,-.009),Vector3(.132,.021,.037),INK).rotation.z=.12*s
-		shape(eye,Vector3(0,.078,.004),Vector3(.105,.015,.021),shade).rotation.z=.16*s
-		shape(eye,Vector3(.034*s,-.055,0),Vector3(.064,.019,.012),"ffab9d")
-		shape(head,Vector3(.204*s,.158,-.082),Vector3(.094,.35,.149),hair,1).rotation.z=PI-.12*s
-		shape(head,Vector3(.229*s,.055,-.065),Vector3(.036,.086,.036),GOLD,3)
-	for i in range(-3,4):
-		var lock=shape(head,Vector3(i*.052,.338,-.154+.009*i*i),Vector3(.138,.196+.013*abs(i),.13),hair,1)
-		shape(head,lock.position+Vector3(0,.076,.014),Vector3(.128,.144,.119),hair)
-		lock.rotation=Vector3(.28,0,PI+.43-.12*i)
-	for i in 11:
-		var ang=i*.384-1.92
-		var lock=shape(head,Vector3(.186*sin(ang),.241,.19*cos(ang)),Vector3(.147,.365,.166),hair if i%2 else shade,1)
-		shape(head,lock.position+Vector3.UP*.157,Vector3(.155,.159,.16),hair if i%2 else shade)
-		lock.rotation=Vector3(PI-.28*cos(ang),0,.3*sin(ang))
-	tail=joint(head,Vector3(0,.31,.225))
-	shape(tail,Vector3.ZERO,Vector3(.132,.135,.115),lining)
-	shape(head,Vector3(.19,.325,-.142),Vector3(.062,.062,.044),GOLD,0).rotation.z=.78
-	var length=[.34,.18,.22,.57,.12][style]
-	shape(tail,Vector3(0,-length*.41,.065),Vector3(.171,length,.17),hair,3)
-	shape(head,Vector3(.061,.463,.024),Vector3(.064,.194,.061),hair,2).rotation.z=-.9
+	Design.face(self,v,hair,shade,metal)
+	head.scale.x/=frame
+	head.scale*=.84
+	head.position.y+=.013
+	# A standing collar and two piped lapels frame the scarf.
+	for side in [-1,1]:
+		shape(body,Vector3(.159*side,.444,.039),Vector3(.091,.185,.226),dark,0).rotation.z=-side*.19
+		shape(body,Vector3(.123*side,.268,-.13),Vector3(.026,.326,.045),metal,0).rotation.z=-side*.31
+		shape(body,Vector3(.151*side,.085,-.124),Vector3(.044,.043,.032),metal)
+	cloth.scale=Vector3(1.24 if v[17]==1 else 1.,[1.,1.26,.54][v[17]],1.)
+	if v[17]==1:
+		shape(cloth,Vector3(0,-.425,.027),Vector3(.472,.885,.064),coat,3)
+		shape(cloth,Vector3(0,-.46,.073),Vector3(.126,.126,.018),metal,0).rotation.z=.785
 	if style==3:
 		shape(head,Vector3.UP*.375,Vector3(.87,.068,.81),dark)
 		shape(head,Vector3.UP*.614,Vector3(.531,.57,.51),coat,2).rotation.z=-.23
@@ -111,20 +118,21 @@ func build(world,hair,coat,style):
 		shape(hip,Vector3.DOWN*.19,Vector3(.182,.424,.19),INK,3)
 		var knee=joint(hip,Vector3.DOWN*.405)
 		shape(knee,Vector3.DOWN*.191,Vector3(.149,.398,.164),"392940",3)
-		shape(knee,Vector3.DOWN*.095,Vector3(.17,.052,.185),GOLD,3)
+		shape(knee,Vector3.DOWN*.095,Vector3(.17,.052,.185),metal,3)
 		boots.append(shape(knee,Vector3(0,-.403,-.047),Vector3(.165,.153,.286),INK))
 		legs.append([hip,knee])
 		var shoulder=joint(body,Vector3(.248*s,.34,0))
 		shape(shoulder,Vector3.DOWN*.116,Vector3(.142,.32,.162),coat,3)
 		shape(shoulder,Vector3.DOWN*.025,Vector3(.204,.195,.22),dark)
-		shape(shoulder,Vector3.DOWN*.075,Vector3(.203,.04,.218),GOLD,3)
+		shape(shoulder,Vector3.DOWN*.075,Vector3(.203,.04,.218),metal,3)
 		var elbow=joint(shoulder,Vector3.DOWN*.286)
 		shape(elbow,Vector3.DOWN*.126,Vector3(.123,.26,.138),INK,3)
-		shape(elbow,Vector3.DOWN*.204,Vector3(.135,.047,.148),GOLD,3)
+		shape(elbow,Vector3.DOWN*.204,Vector3(.135,.047,.148),metal,3)
 		var wrist=joint(elbow,Vector3.DOWN*.275)
 		shape(wrist,Vector3.ZERO,Vector3(.114,.137,.134),INK)
 		arms.append([shoulder,elbow,wrist])
 	sword=equip(arms[1][2])
+	if player: Design.gear(self,profile,metal)
 	armed=style in [0,2,4]
 	pose(0.,false,0.,0,-1.)
 

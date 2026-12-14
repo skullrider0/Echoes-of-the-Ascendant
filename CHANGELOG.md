@@ -4,6 +4,12 @@
 
 No pending changes recorded.
 
+## 0.9.0 — 2026-12-14
+
+- Added five public Adventurers’ Guild counters and eight outposts separate from personal guilds. Added six repeatable level-matched jobs, ranks F through S, the K card and three upgradeable skills.
+- Added the C character editor with a rotating preview, name and 18 appearance choices. Updated character faces, layered hair, coats and visible auto-equipped gear. World geometry is unchanged apart from public desks.
+- Added a 0.8 backup and persistence for contracts and customization. Eight headless scenarios passed. A separate restart test covered all desks and a resumed gathering job. Live desktop rendering remains unverified.
+
 ## 0.8.0 — 2026-12-14
 
 - Added Sunstead, Briarwick, Highglass and Tidecross, distinct regional buildings, a fourth deed and a new tenant.

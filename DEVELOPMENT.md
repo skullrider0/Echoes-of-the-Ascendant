@@ -32,6 +32,8 @@ git switch -c feature/kite-memory
 | radar.gd and atlas.gd | Local minimap, regional positions and travel |
 | social.gd | Membership, favor gates, companion choice, job routing and ranks |
 | frontier.gd | Eight destinations, waystones and regional spawns |
+| commission.gd | Public branches, contract objectives, card, levels and skills |
+| mirror.gd and appearance.gd | Preview viewport, character settings, hair meshes and armor geometry |
 | settlements.gd | Settlement architecture, counters, local prices, hall meetings and supplies |
 | cottage.gd | Interior, tenant requests and entrance handling |
 | estates.gd and estate_art.gd | Deeds, contracts, timed farming, property panels and site meshes |
@@ -49,7 +51,7 @@ Use Godot 4.7.2 Standard from the repository root.
 godot --headless --quit-after 6 -- --test
 ```
 
-Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all seven PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
+Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all eight PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
 
 For a manual pass, back up your normal save and move it aside first.
 
@@ -73,7 +75,11 @@ For a manual pass, back up your normal save and move it aside first.
 
 - Test a single-item sale, stack cancellation and price comparison away from the counter. Build a hall on undeveloped land, check nonmember exclusion, then return after a member completes a job. Walk through each district and check both camera modes near counters, cottages and halls.
 
+- Test E at all public branches, accept a gathering contract before joining a private guild, then turn it in elsewhere. Check that harvest quantity bonuses count as one action. Verify the card after resuming. Check C in both camera modes and inspect the face, mantle and boots during rolls.
+
 ## Save compatibility
+
+card_version 1 adds contract progress, skill allocations, a name and look0 through look17. Keep the option indices in appearance.gd stable. Names use a dedicated string check before numeric validation. District-era saves are backed up with .v08.bak. Stable desk order is Bellflower, four settlements in district order, then eight regions clockwise from north.
 
 district_version 1 adds a fourth estate, market discovery bits, trophy counts and two per-plot fields for hall tier and stores. Project 6 is a guild hall and may run without a personal deed. Keep the estate count separate from the three-builder pool. Preserve the district index order across rates, art, contracts and saves. An estate_version 2 save without district data gets a .v07.bak backup.
 

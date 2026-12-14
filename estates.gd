@@ -176,6 +176,7 @@ func use(obj):
 		var amount=3+int(level()>=3)+int(level()>=6)+int(g.trades.bonus(5))
 		d[CROPS[crop]]+=amount
 		d.farming+=1
+		g.card.record("farming")
 		for k in ["crop","wet","age"]: put(i,k+suffix,0)
 		g.say("Farming Lv %d   /   +%d %s"%( [level(),amount,TITLES[crop]] ))
 		g.tone(660)

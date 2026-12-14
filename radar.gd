@@ -15,6 +15,10 @@ func _draw():
 	draw_arc(C,95,0,TAU,96,Color("efdb9b"),1.5,true)
 	draw_arc(C,74,0,TAU,96,Color("ffffff25"),1.,true)
 	if not g.choir.wave:
+		for desk in g.card.desks:
+			if desk.a.position.distance_to(g.hero.position)<36:
+				var center=point(desk.a.position)
+				draw_colored_polygon(PackedVector2Array([center+Vector2.UP*5,center+Vector2.RIGHT*5,center+Vector2.DOWN*5,center+Vector2.LEFT*5]),Color("68b5ff"))
 		for i in 4:
 			var broker=g.towns.counters[i].a.position
 			if broker.distance_to(g.hero.position)<34: draw_circle(point(broker),4,Color("ff8b3c"))

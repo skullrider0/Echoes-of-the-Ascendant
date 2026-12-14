@@ -81,7 +81,7 @@ func actor(pos,hair,coat):
 	var a=Rig.new()
 	add_child(a)
 	a.position=pos
-	a.build(self,hair,coat,0 if hero==null else folk.size()+1)
+	a.build(self,hair,coat,0 if hero==null else folk.size()+1,data if hero==null else null)
 	return a
 
 func setup_effects():
@@ -155,6 +155,8 @@ func panel(x,y,w,h,color):
 	return l
 
 var radar=preload("res://radar.gd").new()
+var card=preload("res://commission.gd").new()
+var mirror=preload("res://mirror.gd").new()
 var towns=preload("res://settlements.gd").new()
 var cabin=preload("res://cottage.gd").new()
 var estates=preload("res://estates.gd").new()
@@ -200,6 +202,9 @@ func _ready():
 		savepath="user://test.json"
 		data.merge(ledger.EXTRA)
 	else: ledger.load_into(savepath,data)
+	data.merge(card.BASE)
+	trades.defaults(data)
+	preload("res://appearance.gd").defaults(data)
 	seed(42)
 	add_child(cam)
 	var env=Environment.new()
@@ -300,6 +305,9 @@ func _ready():
 	journal.get_parent().color=Color("0b1325fc")
 	journal.get_parent().hide()
 	journal.add_theme_font_size_override("font_size",18)
+	card.build(self)
+	mirror.build(self)
+	say("K   Adventurer card    /    C   Customize    /    Blue diamonds   Guild desks")
 	if ledger.blocked: say(ledger.message)
 	elif data.clears: say("Mira   “The Choir left its echo in every lantern.”")
 	elif data.won: say("Mira   “Something stirred beyond the red gate. Take Kite.”")
@@ -335,6 +343,9 @@ func interact():
 		cabin.enter(index)
 		return
 	if target==null or choir.wave: return
+	if target in card.desks:
+		card.open(target.index)
+		return
 	if target in towns.counters:
 		towns.open(target.index)
 		return
@@ -383,6 +394,12 @@ func interact():
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if mirror.opened():
+			mirror.handle(e)
+			return
+		if card.opened():
+			card.handle(e.keycode)
+			return
 		if towns.opened():
 			towns.handle(e.keycode)
 			return
@@ -426,6 +443,12 @@ func _input(e):
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
+		if e.keycode==KEY_K:
+			card.open()
+			return
+		if e.keycode==KEY_C:
+			mirror.open()
+			return
 		if e.keycode==KEY_L:
 			towns.open(towns.local if towns.local>=0 else towns.current)
 			return
@@ -494,7 +517,7 @@ func _input(e):
 			roll_yaw=atan2(-dodge.x,-dodge.z)
 		if e.keycode==KEY_Q and burst<=0 and cd<=0 and dash<=1.1-ROLL:
 			begin_cut(true)
-	if paused or journal.get_parent().visible or atlas.visible or trades.opened() or estates.opened() or towns.opened(): return
+	if paused or journal.get_parent().visible or atlas.visible or trades.opened() or estates.opened() or towns.opened() or card.opened() or mirror.opened(): return
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.003
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
@@ -524,7 +547,7 @@ func strike(skill):
 	var radius=5 if skill else 3
 	if skill: ring(hero.position,radius,"ffe883")
 	tone(330 if skill else 155)
-	var damage=(33 if data.quest==2 else 19)+5*data.blade+7*data.prism
+	var damage=2*data.swordcraft+(33 if data.quest==2 else 19)+5*data.blade+7*data.prism
 	damage+=8*int(trades.bonus(2))+12*int(trades.bonus(4))
 	if skill: damage*=2
 	if not choir.wave: trades.hunt(radius,skill,damage)
@@ -561,6 +584,7 @@ func hit(m,dmg,who):
 			social.put(1,"practice",1)
 	if m.marked or (who!=null and social.active(who.id)) or hero.position.distance_to(m.a.position)<5:
 		data.kills+=1
+		card.record("kill")
 		towns.loot(m)
 		data.cores+=1
 		data.gold+=5+social.perk(3,"a")
@@ -660,7 +684,7 @@ func tick_enemy(m,dt):
 
 func hurt(amount):
 	if .69<=dash and dash<=1.04: return
-	hp-=maxi(1,amount-2*data.coat-3*data.guard-4*int(trades.bonus(3))-social.perk(0,"b"))
+	hp-=maxi(1,amount-data.warding-2*data.coat-3*data.guard-4*int(trades.bonus(3))-social.perk(0,"b"))
 	tone(97)
 	if hp<=0:
 		if choir.wave: choir.leave()
@@ -686,10 +710,14 @@ func time_of_day(dt):
 	if autosave>=30: save()
 
 func _process(dt):
+	if mirror.opened():
+		mirror.animate(dt)
+		return
+	mirror.sync()
 	if trades.opened():
 		trades.animate_meter(dt)
 		return
-	if journal.get_parent().visible or atlas.visible or estates.opened() or towns.opened(): return
+	if journal.get_parent().visible or atlas.visible or estates.opened() or towns.opened() or card.opened() or mirror.opened(): return
 	if paused:
 		hint.text="Paused   /   Esc to resume"
 		return
@@ -719,7 +747,7 @@ func _process(dt):
 			if 3-abs(v.x)<3.5-abs(v.z): hero.position.x=h.position.x+sign(v.x)*3
 			else: hero.position.z=h.position.z+sign(v.z)*3.5
 	cam.rotation=Vector3(pitch,yaw,0)
-	cam.position=hero.position+U*(1.63-(.41 if fp else .12)*sin(PI*roll))
+	cam.position=hero.position+U*(1.63*hero.scale.y-(.41 if fp else .12)*sin(PI*roll))
 	if not fp:
 		for i in 22:
 			var next=cam.position+cam.basis.z*.21
@@ -741,7 +769,7 @@ func _process(dt):
 	target=null
 	var dist=3.1
 	towns.tick()
-	for f in towns.counters+estates.objects+frontier.shrines+rocks+trades.objects+folk:
+	for f in card.desks+towns.counters+estates.objects+frontier.shrines+rocks+trades.objects+folk:
 		var d=f.a.global_position.distance_to(hero.position)
 		if f.a.visible and d<dist and (not f in folk or target==null or (target in folk and not social.active(f.id))):
 			dist=d
@@ -755,7 +783,9 @@ func _process(dt):
 	status.text="%02d:%02d    •    B  Trades    •    %dg   /   H  Flask ×%d\nTab  Map    •    N  Roster    •    F  Befriend\n%s    /    %s"%[int(data.hour),int(data.hour*60)%60,data.gold,data.flasks,("Choir" if choir.wave else (frontier.NAMES[frontier.region] if frontier.region>=0 else "Bellflower Vale")),social.NAMES[data.active-1] if data.active else "Solo"]
 	if ledger.blocked: status.text="SAVING DISABLED\n"+ledger.message+"\nCheck vale1.json before playing."
 	hud.text="BELLFLOWER     /     %s     •     HP %d\n%s\nSky ore   %d     /     Cores   %d     /     Kills   %d"%["Bellsmith" if data.quest==2 else "Wanderer",hp,task,data.ore,data.cores,data.kills]
-	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "L   Exchange    •    P   Property    •    J   Gear",max(0.,burst)]
+	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "K   Card    •    C   Looks    •    L   Trade    •    P   Land",max(0.,burst)]
+	if data.assignment and not choir.wave:
+		hud.text=hud.text.get_slice("\n",0)+"\n"+task+"\nK   "+card.summary().get_slice("   •   ",0)
 	if towns.tracking>=0 and not cabin.inside() and not choir.wave:
 		var v=towns.counters[towns.tracking].a.position-hero.position
 		var compass=frontier.DIR[posmod(roundi(atan2(v.x,-v.z)*4/PI),8)]
@@ -843,6 +873,7 @@ func check_game():
 	test_estates()
 	test_contracts()
 	test_settlements()
+	test_card()
 	print("PASS roll, combo timing, quest, party, camera, combat, save, simulation")
 	get_tree().quit()
 
@@ -1295,3 +1326,77 @@ func test_settlements():
 	assert(ledger.load_into(savepath,copy))
 	assert(copy.markets==15 and copy.lot3_hall==2 and copy.lot3_house==1 and copy.crests==1)
 	print("PASS charter gates, hall upgrades, attendance, stores, fourth property, local sales, trophies and saves")
+
+func test_card():
+	assert(card.desks.size()==13)
+	card.open()
+	card.handle(KEY_1)
+	assert(data.assignment==0)
+	card.close()
+	for i in 4: social.put(i,"friend",0)
+	for i in 6:
+		var counter=card.desks[i]
+		hero.position=counter.a.position+Vector3.BACK*1.6
+		target=counter
+		interact()
+		assert(card.opened() and card.branch==i)
+		card.handle(KEY_1+i)
+		assert(data.assignment==i+1 and data.issuer==i)
+		card.close()
+		card.record(card.TYPES[(i+1)%6])
+		assert(data.progress==0)
+		for j in card.goal(i)+1: card.record(card.TYPES[i])
+		assert(data.progress==card.goal(i))
+		var gold=data.gold
+		var reward=card.pay(i)
+		card.open()
+		card.handle(KEY_ENTER)
+		assert(data.gold==gold)
+		card.close()
+		hero.position=card.desks[12].a.position
+		card.open(12)
+		card.handle(KEY_ENTER)
+		card.handle(KEY_ENTER)
+		assert(data.gold==gold+reward and data.assignment==0)
+		card.close()
+	assert(card.level()==4 and card.rank_name()=="E" and card.points()==3)
+	card.open(12)
+	for k in [KEY_7,KEY_8,KEY_9,KEY_9]: card.handle(k)
+	assert(data.swordcraft==1 and data.warding==1 and data.prospecting==1)
+	card.handle(KEY_2)
+	card.record("gather")
+	card.handle(KEY_X)
+	card.handle(KEY_ENTER)
+	assert(data.assignment==0 and data.progress==0)
+	card.handle(KEY_3)
+	card.record("hunt")
+	card.close()
+	var input=InputEventKey.new()
+	input.pressed=true
+	mirror.open()
+	input.keycode=KEY_RIGHT
+	_input(input)
+	input.keycode=KEY_ESCAPE
+	_input(input)
+	assert(data.look0==0)
+	mirror.open()
+	mirror.draft.adventurer_name="Vale Scout"
+	mirror.draft.look3=2
+	mirror.draft.look8=5
+	mirror.draft.look14=1
+	mirror.rebuild()
+	input.keycode=KEY_ENTER
+	_input(input)
+	assert(data.look8==5 and data.coat==1 and not mirror.opened())
+	var baseline=hero.body.get_child_count()
+	data.coat=4
+	data.guard=1
+	data.boots=1
+	mirror.sync()
+	assert(hero.body.get_child_count()>baseline and hero.arms[0][1].get_child_count()>3)
+	save()
+	var copy={}
+	assert(ledger.load_into(savepath,copy))
+	assert(copy.contracts==6 and copy.assignment==3 and copy.progress==1)
+	assert(copy.adventurer_name=="Vale Scout" and copy.look8==5 and copy.coat==4)
+	print("PASS public contracts, level scaling, rank, points, appearance, armor and persistence")

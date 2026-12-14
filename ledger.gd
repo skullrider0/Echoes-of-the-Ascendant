@@ -12,6 +12,8 @@ func fail(reason):
 
 func load_into(path,state):
 	state.merge(EXTRA)
+	state.merge(preload("res://commission.gd").BASE)
+	preload("res://appearance.gd").defaults(state)
 	preload("res://settlements.gd").defaults(state)
 	preload("res://estates.gd").defaults(state)
 	preload("res://trades.gd").defaults(state)
@@ -27,6 +29,9 @@ func load_into(path,state):
 	for key in obj:
 		if not state.has(key): continue
 		var value=obj[key]
+		if key=="adventurer_name":
+			if not (value is String) or value.length()>16 or value.strip_edges().is_empty() or value.contains("\n"): return fail("Invalid adventurer name.")
+			continue
 		if state[key] is bool:
 			if not value is bool: return fail("Invalid flag in save.")
 		else:
@@ -35,6 +40,10 @@ func load_into(path,state):
 			if key!="hour":
 				if value!=floor(value): return fail("Invalid count in save.")
 				obj[key]=int(value)
+	if not preload("res://appearance.gd").valid(obj) or not preload("res://commission.gd").valid(obj): return fail("Invalid card or appearance.")
+	if obj.has("district_version") and not obj.has("card_version"):
+		if not FileAccess.file_exists(path+".v08.bak") and DirAccess.copy_absolute(path,path+".v08.bak")!=OK:
+			return fail("Card backup failed.")
 	if obj.get("district_version",1)!=1 or obj.get("markets",0)>15: return fail("Unsupported settlement save.")
 	if obj.get("estate_version",0)==2 and not obj.has("district_version"):
 		if not FileAccess.file_exists(path+".v07.bak") and DirAccess.copy_absolute(path,path+".v07.bak")!=OK:

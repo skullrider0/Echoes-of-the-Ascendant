@@ -1,4 +1,4 @@
-# Echoes of the Ascendant • 0.8.0
+# Echoes of the Ascendant • 0.9.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
 ## Play
@@ -7,6 +7,28 @@ Extract the archive. In Godot 4.7.2 Standard, import project.godot and press F5.
 Move with WASD, look with the mouse, change camera with V and interact with E. Click for a slash. Click again during the last 0.24 seconds of recovery to queue the next cut. Chain two opposing cuts into an overhead finisher. Q sends out an area pulse every four seconds. Space rolls in your movement direction. First person dips without spinning the camera. Escape pauses.
 
 Talk to Mira at the left edge of the road. Mine two blue deposits, hunt two motes and return. Nearby kills also count. Use F to start a friendship favor. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
+
+## 0.9.0 • Adventurers’ Guild and character creation
+
+Start on the ground in Bellflower. Press **C** to customize your character or **K** to inspect your public guild card. To find the first staffed counter, walk up the road from spawn toward the red gate. Look right beside the road for a teal canopy with a gold diamond. The minimap marks nearby desks with blue diamonds.
+
+### Public contracts
+
+You have an adventurer card from the start. No private guild, deed, recruitment or membership fee is required. There are staffed branches in Bellflower, Sunstead, Briarwick, Highglass and Tidecross. Every outer region also has a contract board near its waystone. All thirteen locations share your card.
+
+1. Stand near the counter or board and press **E**. Choose **1** for monster defeats, **2** for gathering, **3** for hunting, **4** for smithing, **5** for cooking or **6** for farming. The board displays your current level, required actions and gold offered.
+2. Close with **K** or **Esc**. Only new actions count. Gathering counts patches harvested, smithing and cooking count completed recipes, farming counts ripe beds harvested. Gathering extra items from a single action still counts once.
+3. Check progress anywhere with **K**. Return to any public branch and press **E**, then **Enter** to collect the reward. To abandon the active contract use **X** then **Enter**. Only one job can be active.
+4. Two completed contracts give one adventurer level. Rank starts at F and advances every three levels through E, D, C, B, A and S. Required quantities and payouts scale with your level. Contract levels do not rescale enemies.
+5. Spend the first 15 level-up points on the card with **7** for Swordcraft (+2 attack), **8** for Warding (−1 incoming damage) and **9** for Prospecting (+1 mineral per harvest). Each has five ranks. Choices are permanent in this build. Your class follows Mira’s quest from Wanderer to Bellsmith. The card also lists profession levels and gear.
+
+**N** still manages private friendships and recruitment. **P → G** builds private halls. Public contracts and private member jobs progress separately.
+
+### Character atelier
+
+Press **C** outside other menus. Use **↑ / ↓** to choose a feature, **← / →** to change it, **Q / E** to rotate, and **Tab** for a face close-up. Press **N** to edit the name, Backspace to erase and Enter to finish typing. Press **Enter** again to save your appearance. **Esc** outside name entry discards the draft.
+
+The editor includes face shape, skin, eyes, brows, nose, mouth, markings, hair, ears, facial hair, body frame, height, coat, scarf, trim and mantle. Appearance choices do not change stats. Armor remains equipped when you edit. Starweave upgrades in J change the torso and shoulders. Steel lining adds bracers, trail boots add greaves and the charm adds a gem. Gear is equipped automatically. Inspect it in third person or the editor. First person uses a separate cuff and blade model.
 
 ## 0.8.0 • Guild halls and monster exchanges
 
@@ -183,7 +205,7 @@ Once the Hollow Crown falls, walk under the red gate and press **E**. Defeat two
 
 ## Saves
 
-A 0.7 save is copied to vale1.json.v07.bak before adding district data. A 0.6 save is backed up to vale1.json.v06.bak before conversion to hourly contracts. An existing 0.5 save gets a vale1.json.v05.bak copy before migration. Deeds, construction time, worker assignments, uncollected rent, seeds and bed states persist. A 0.4 save gets a vale1.json.v04.bak backup on first migration. Inventory, permanent equipment, professions, completed orders and remaining meal effect time persist. Tracking, cooldowns and patch depletion reset on launch.
+A 0.8 save is copied to vale1.json.v08.bak before adding appearance and public card data. Existing characters keep their original class, equipment and professions, and start at public rank F. A 0.7 save is copied to vale1.json.v07.bak before adding district data. A 0.6 save is backed up to vale1.json.v06.bak before conversion to hourly contracts. An existing 0.5 save gets a vale1.json.v05.bak copy before migration. Deeds, construction time, worker assignments, uncollected rent, seeds and bed states persist. A 0.4 save gets a vale1.json.v04.bak backup on first migration. Inventory, permanent equipment, professions, completed orders and remaining meal effect time persist. Tracking, cooldowns and patch depletion reset on launch.
 
 Progress saves automatically to user://vale1.json after interactions, credited kills, purchases and every 30 seconds of gameplay. Quit normally to save NPC progress. Position, health and active dungeon waves reset on launch. The first load of an unversioned save makes a sibling vale1.json.v02.bak copy before migration. A schema-1 save from 0.3 gets a vale1.json.v03.bak copy. NPC contract stages and ranks persist, but exact walking positions and temporary meetings reset. If saving is disabled, close the game, preserve the problematic file and restore a known good backup. To replay, close the game and rename that save in Godot's user data folder.
 
