@@ -61,6 +61,7 @@ func rank(key):
 
 func earn(key):
 	g.card.record(key)
+	g.talents.fire(key)
 	var old=rank(key)
 	d[key]+=1
 	if rank(key)>old: g.say("Profession   /   %s reached Lv %d"%[key.capitalize(),rank(key)])
@@ -135,6 +136,8 @@ func harvest(key):
 	var n=amount(key)
 	d[key]+=n
 	earn("gather")
+	g.talents.fire(key)
+	g.talents.fire("mine" if mineral(key) else "plant")
 	g.say("Gathering   +%d %s   /   %d held"%[n,title(key),d[key]])
 	g.tone(740)
 	g.save()
@@ -180,6 +183,9 @@ func craft(kind,i):
 	var output=2 if item=="coal" or (kind==2 and rank("cook")>=4) else 1
 	d[item]+=output
 	earn("smith" if kind==1 else "cook")
+	if kind==2: g.talents.fire(item)
+	elif item=="ingot": g.talents.fire("smelt")
+	elif item=="coal": g.talents.fire("charcoal")
 	note="Made %d × %s   /   %d held"%[output,title(item),d[item]]
 	if item in TOOLS: note+="   •   Equipped"
 	g.tone(580 if kind==1 else 790)
@@ -198,6 +204,7 @@ func eat(i):
 		note="Already at full health."
 		return
 	d[k]-=1
+	g.talents.fire("meal")
 	meal_cd=5.
 	g.hp=minf(100,g.hp+[30,20,20,45,25][i])
 	if i>0:
@@ -223,6 +230,8 @@ func hunt(radius,skill,damage):
 		d.meat+=n
 		d.hide+=1
 		earn("hunt")
+		g.talents.fire(animal.key)
+		if d.hour<6 or d.hour>=18: g.talents.fire("night_hunt")
 		g.say("Hunt   /   %s   +%d meat   +1 hide"%[title(animal.key),n])
 		g.tone(415)
 		g.save()
@@ -327,7 +336,8 @@ func handle(key):
 			var perfect=absf(marker.position.x+3-440)<=sweet_spot.size.x*.5
 			var before=d.ingot
 			craft(1,0)
-			if perfect and d.ingot==before+1:
+			if perfect and d.ingot>before:
+				g.talents.fire("perfect")
 				d.ingot+=1
 				note="Perfect strike   /   Two ingots forged."
 				g.tone(880)
@@ -375,6 +385,7 @@ func order():
 			return
 	for k in needs: d[k]-=needs[k]
 	d.deliveries+=1
+	g.talents.fire("order")
 	d.gold+=25
 	note="Order delivered   /   +25 gold"
 	g.tone(880)

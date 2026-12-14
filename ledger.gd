@@ -12,6 +12,7 @@ func fail(reason):
 
 func load_into(path,state):
 	state.merge(EXTRA)
+	preload("res://talents.gd").defaults(state)
 	state.merge(preload("res://commission.gd").BASE)
 	preload("res://appearance.gd").defaults(state)
 	preload("res://settlements.gd").defaults(state)
@@ -40,6 +41,10 @@ func load_into(path,state):
 			if key!="hour":
 				if value!=floor(value): return fail("Invalid count in save.")
 				obj[key]=int(value)
+	if not preload("res://talents.gd").valid(obj): return fail("Invalid talent save.")
+	if obj.has("card_version") and not obj.has("talent_version"):
+		if not FileAccess.file_exists(path+".v09.bak") and DirAccess.copy_absolute(path,path+".v09.bak")!=OK:
+			return fail("Talent backup failed.")
 	if not preload("res://appearance.gd").valid(obj) or not preload("res://commission.gd").valid(obj): return fail("Invalid card or appearance.")
 	if obj.has("district_version") and not obj.has("card_version"):
 		if not FileAccess.file_exists(path+".v08.bak") and DirAccess.copy_absolute(path,path+".v08.bak")!=OK:

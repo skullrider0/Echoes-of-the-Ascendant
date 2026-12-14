@@ -131,6 +131,8 @@ func handle(k):
 			var reward=pay(id)
 			d.gold+=reward
 			d.contracts+=1
+			g.talents.fire("contract")
+			if branch!=d.issuer: g.talents.fire("journey")
 			d.assignment=0
 			d.progress=0
 			message="Paid %dg.  "%reward+("Level up! Spend a skill point with 7–9." if d.contracts%2==0 and level()<=16 else "Choose another contract.")
@@ -151,7 +153,7 @@ func summary():
 	return "%s   %d / %d   •   %dg   •   %s"%[JOBS[id],d.progress,goal(id),pay(id),desks[d.issuer].place]
 
 func refresh():
-	var rows=["ADVENTURERS’ GUILD      /      "+(desks[branch].place if branch>=0 else "Personal card")+"                           K   Close","",
+	var rows=["ADVENTURERS’ GUILD      /      "+(desks[branch].place if branch>=0 else "Personal card")+"       K   Close    /    T   Skills in field","",
 		"%s     •     Rank %s     /     Lv %d     /     %s     /     %dg"%[d.adventurer_name,rank_name(),level(),"Bellsmith" if d.quest==2 else "Wanderer",d.gold],
 		"%d completed contracts    •    %d / 2 toward next level    •    %d unspent points"%[d.contracts,d.contracts%2,points()],
 		"7    Swordcraft %d/5 (+2 attack)     8    Warding %d/5 (−1 damage)     9    Prospecting %d/5 (+1 ore)"%[d.swordcraft,d.warding,d.prospecting],

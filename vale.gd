@@ -156,6 +156,7 @@ func panel(x,y,w,h,color):
 
 var radar=preload("res://radar.gd").new()
 var card=preload("res://commission.gd").new()
+var talents=preload("res://talents.gd").new()
 var mirror=preload("res://mirror.gd").new()
 var towns=preload("res://settlements.gd").new()
 var cabin=preload("res://cottage.gd").new()
@@ -307,7 +308,9 @@ func _ready():
 	journal.add_theme_font_size_override("font_size",18)
 	card.build(self)
 	mirror.build(self)
-	say("K   Adventurer card    /    C   Customize    /    Blue diamonds   Guild desks")
+	add_child(talents)
+	talents.build(self)
+	say("T   Skills    /    K   Adventurer card    /    C   Customize    /    Blue diamonds   Guild desks")
 	if ledger.blocked: say(ledger.message)
 	elif data.clears: say("Mira   “The Choir left its echo in every lantern.”")
 	elif data.won: say("Mira   “Something stirred beyond the red gate. Take Kite.”")
@@ -393,6 +396,9 @@ func interact():
 	save()
 
 func _input(e):
+	if talents.visible:
+		if e is InputEventKey and e.pressed and not e.echo: talents.handle(e.keycode)
+		return
 	if e is InputEventKey and e.pressed and not e.echo:
 		if mirror.opened():
 			mirror.handle(e)
@@ -433,7 +439,9 @@ func _input(e):
 					social.select(e.keycode-KEY_1)
 					journal.text=social.summary()
 			elif e.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
+				var prior=data.orders
 				notice=ledger.craft(data,e.keycode)
+				if data.orders>prior: talents.fire("lantern")
 				light_road()
 				journal.text=ledger.journal(data,notice)
 				tone(660)
@@ -443,6 +451,10 @@ func _input(e):
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
+		if e.keycode==KEY_T:
+			talents.show()
+			talents.queue_redraw()
+			return
 		if e.keycode==KEY_K:
 			card.open()
 			return
@@ -500,6 +512,7 @@ func _input(e):
 		if e.keycode==KEY_H and data.flasks>0 and hp<100 and heal_cd<=0:
 			hp=minf(hp+45+5*social.perk(2,"a"),100)
 			data.flasks-=1
+			talents.fire("flask")
 			heal_cd=6.
 			tone(550)
 			save()
@@ -549,13 +562,19 @@ func strike(skill):
 	tone(330 if skill else 155)
 	var damage=2*data.swordcraft+(33 if data.quest==2 else 19)+5*data.blade+7*data.prism
 	damage+=8*int(trades.bonus(2))+12*int(trades.bonus(4))
+	damage+=5*int(talents.up("power"))
+	var targets=0
 	if skill: damage*=2
 	if not choir.wave: trades.hunt(radius,skill,damage)
 	for m in (choir.foes if choir.wave else mobs):
 		var v=m.a.position-hero.position
 		if m.a.visible and v.length()<radius and (skill or v.normalized().dot(-hero.basis.z)>.12):
 			m.marked=true
-			hit(m,damage,null)
+			targets+=1
+			var extra=talents.fire("pulse" if skill else ["first","second","third"][maxi(0,combo)])
+			if m.boss or m.get("elite",false): extra+=talents.fire("boss_hit")
+			hit(m,damage+extra,null)
+	if targets>=2: talents.fire("multi")
 
 func hit(m,dmg,who):
 	m.hp-=dmg
@@ -584,6 +603,12 @@ func hit(m,dmg,who):
 			social.put(1,"practice",1)
 	if m.marked or (who!=null and social.active(who.id)) or hero.position.distance_to(m.a.position)<5:
 		data.kills+=1
+		talents.fire("kill")
+		if m.has("region"): talents.fire("region")
+		if m.has("elite"): talents.fire("choir")
+		if data.hour<6 or data.hour>=18: talents.fire("night")
+		if not data.active: talents.fire("solo")
+		elif folk[data.active-1].a.position.distance_to(m.a.position)<9: talents.fire("party")
 		card.record("kill")
 		towns.loot(m)
 		data.cores+=1
@@ -679,12 +704,17 @@ func tick_enemy(m,dt):
 		if m.cool<=0:
 			ring(a.position,reach,"ff525c")
 			m.cool=1.55
-			if v.length()<reach and (dash<.69 or dash>1.04):
+			if v.length()<reach:
 				hurt(26 if m.boss else (16 if m.has("region") else 11))
 
 func hurt(amount):
-	if .69<=dash and dash<=1.04: return
-	hp-=maxi(1,amount-data.warding-2*data.coat-3*data.guard-4*int(trades.bonus(3))-social.perk(0,"b"))
+	if .69<=dash and dash<=1.04:
+		talents.fire("dodge")
+		return
+	hp-=maxi(1,amount-talents.reduce()-data.warding-2*data.coat-3*data.guard-4*int(trades.bonus(3))-social.perk(0,"b"))
+	if hp>0:
+		talents.fire("hurt")
+		if hp<=25: talents.fire("low")
 	tone(97)
 	if hp<=0:
 		if choir.wave: choir.leave()
@@ -710,6 +740,7 @@ func time_of_day(dt):
 	if autosave>=30: save()
 
 func _process(dt):
+	if talents.visible: return
 	if mirror.opened():
 		mirror.animate(dt)
 		return
@@ -723,6 +754,7 @@ func _process(dt):
 		return
 	dt=min(dt,.05)
 	t+=dt
+	talents.tick(dt)
 	time_of_day(dt)
 	frontier.tick(dt)
 	trades.tick(dt)
@@ -734,7 +766,7 @@ func _process(dt):
 	dash-=dt
 	var roll=clamp((1.1-dash)/ROLL,0.,1.) if dash>1.1-ROLL else 0.
 	var dir=dodge if roll>0 else direction()
-	walk(hero,dir,3.6+5.6*sin(PI*roll) if roll>0 else (2.7 if cd>0 else 5.2+.7*data.boots+.28*social.perk(1,"a")),dt)
+	walk(hero,dir,3.6+5.6*sin(PI*roll) if roll>0 else (2.7 if cd>0 else 5.2+int(talents.up("haste"))+.7*data.boots+.28*social.perk(1,"a")),dt)
 	hero.rotation.y=lerp_angle(yaw,roll_yaw,smoothstep(0.,.15,roll)*(1.-smoothstep(.83,1.,roll)))
 	if cabin.inside():
 		cabin.limit_move()
@@ -874,6 +906,7 @@ func check_game():
 	test_contracts()
 	test_settlements()
 	test_card()
+	test_talents()
 	print("PASS roll, combo timing, quest, party, camera, combat, save, simulation")
 	get_tree().quit()
 
@@ -904,15 +937,15 @@ func test_expansion():
 	data.gold=24
 	e.keycode=KEY_4
 	_input(e)
-	assert(lanterns==1 and data.gold==36 and data.ore==2)
+	assert(lanterns==1 and data.gold==37 and data.ore==2)
 	e.keycode=KEY_1
 	_input(e)
-	assert(data.blade==1 and data.gold==32 and data.ore==1)
+	assert(data.blade==1 and data.gold==33 and data.ore==1)
 	_input(e)
-	assert(data.blade==1 and data.gold==32)
+	assert(data.blade==1 and data.gold==33)
 	e.keycode=KEY_2
 	_input(e)
-	assert(data.coat==1 and data.gold==28)
+	assert(data.coat==1 and data.gold==29)
 	e.keycode=KEY_J
 	_input(e)
 	dash=0.
@@ -1101,7 +1134,7 @@ func test_trades():
 	data.deliveries=0
 	var gold=data.gold
 	trades.order()
-	assert(data.deliveries==1 and data.gold==gold+25 and data.ingot==0)
+	assert(data.deliveries==1 and data.gold==gold+26 and data.ingot==0)
 	for key in trades.SUPPLIES+trades.GAME:
 		trades.set_track(key)
 		assert(trades.nearest()!=null)
@@ -1161,7 +1194,7 @@ func test_estates():
 	gold=data.gold
 	land.handle(KEY_9)
 	land.handle(KEY_9)
-	assert(data.gold==gold+3)
+	assert(data.gold==gold+4)
 	land.handle(KEY_8)
 	assert(land.val(0,"tile")==1)
 	land.handle(KEY_TAB)
@@ -1311,7 +1344,7 @@ func test_settlements():
 		assert(data.gold==gold)
 		towns.handle(KEY_1)
 		towns.handle(KEY_ENTER)
-		gold+=towns.RATES[i][0]
+		gold+=towns.RATES[i][0]+1
 		assert(data.gold==gold)
 		towns.close()
 	assert(data.markets==15 and data.cores==2)
@@ -1357,7 +1390,7 @@ func test_card():
 		card.open(12)
 		card.handle(KEY_ENTER)
 		card.handle(KEY_ENTER)
-		assert(data.gold==gold+reward and data.assignment==0)
+		assert(data.gold==gold+reward+5 and data.assignment==0)
 		card.close()
 	assert(card.level()==4 and card.rank_name()=="E" and card.points()==3)
 	card.open(12)
@@ -1400,3 +1433,68 @@ func test_card():
 	assert(copy.contracts==6 and copy.assignment==3 and copy.progress==1)
 	assert(copy.adventurer_name=="Vale Scout" and copy.look8==5 and copy.coat==4)
 	print("PASS public contracts, level scaling, rank, points, appearance, armor and persistence")
+
+func test_talents():
+	var path="user://v09-migration-test.json"
+	var legacy=data.duplicate()
+	var new_keys={}
+	talents.defaults(new_keys)
+	for key in new_keys: legacy.erase(key)
+	if FileAccess.file_exists(path+".v09.bak"): DirAccess.remove_absolute(path+".v09.bak")
+	assert(ledger.write(path,legacy))
+	var migrated={}
+	assert(ledger.load_into(path,migrated))
+	assert(migrated.talent_version==1 and migrated.tree0==0 and migrated.ev_kill==0)
+	assert(migrated.contracts==legacy.contracts and migrated.warding==legacy.warding)
+	assert(FileAccess.get_file_as_string(path+".v09.bak")==FileAccess.get_file_as_string(path))
+	var names={}
+	assert(talents.rows.size()==65 and talents.secrets.size()==50)
+	for row in talents.rows:
+		assert(row.size()==7)
+		for j in 5:
+			var item=row[j+2].split(":")
+			assert(item[1] in data or item[1] in talents.EFFECT)
+			assert(int(item[2])>0)
+			names[item[0]]=true
+	assert(names.size()==325)
+	for h in talents.secrets:
+		assert(h[2] in talents.by_event and (h[3] in data or h[3] in talents.EFFECT))
+		names[h[0]]=true
+	assert(names.size()==375)
+	talents.page=1
+	talents.cursor=1
+	assert(talents.change(false).begins_with("Learn the"))
+	talents.cursor=0
+	assert(talents.change(false)=="Learned.")
+	assert(talents.fire("first")==2)
+	talents.cursor=1
+	assert(talents.change(false)=="Learned.")
+	talents.cursor=0
+	assert(talents.change(true).begins_with("Refund dependent"))
+	for i in 3: trades.harvest("iron")
+	assert(data.tree26==1 and talents.points(5)>0)
+	for key in ["bread","skewer","stew","soup","pie"]: talents.fire(key)
+	assert(talents.known(26))
+	talents.page=14
+	talents.cursor=1
+	talents.handle(KEY_ENTER)
+	assert(data.slot0==27)
+	var loaded={"ore":0,"cores":0,"quest":0,"party":false,"won":false,"kills":0}
+	assert(ledger.load_into(savepath,loaded))
+	assert(loaded.slot0==27 and loaded.tree5==3 and loaded.ev_iron==data.ev_iron)
+	for key in talents.by_event: talents.fire(key,250)
+	var old_gold=data.gold
+	talents.fire("core_sale",10)
+	assert(data.gold==old_gold+10)
+	assert(not talents.valid({"tree2":16}))
+	assert(not talents.valid({"slot1":3}))
+	assert(not talents.valid({"secrets0":1,"slot0":1,"slot1":1}))
+	for book in 13:
+		talents.page=book
+		for slot in 25:
+			talents.cursor=slot
+			talents.change(false)
+			assert(data["tree"+str(book*5+int(slot/5.0))]&(1<<(slot%5)))
+	for key in talents.by_event: talents.fire(key,250)
+	assert(data.secrets0==33554431 and data.secrets1==33554431)
+	print("PASS 325 skills, prerequisites, practice, 50 discoveries and loadout persistence")

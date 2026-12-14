@@ -4,6 +4,12 @@
 
 No pending changes recorded.
 
+## 0.10.0 — 2026-12-14
+
+- Added 75 universal, 50 class and 200 profession passives. First practice teaches profession roots automatically. Branch points and refunds are separate from guild card upgrades.
+- Added 50 discoveries with clues and five shared slots. Count bulk broker sales per item.
+- Added the T menu, skill reference, saved counters and a one-time .v09.bak for existing card saves.
+
 ## 0.9.0 — 2026-12-14
 
 - Added five public Adventurers’ Guild counters and eight outposts separate from personal guilds. Added six repeatable level-matched jobs, ranks F through S, the K card and three upgradeable skills.

@@ -176,6 +176,8 @@ func use(obj):
 		var amount=3+int(level()>=3)+int(level()>=6)+int(g.trades.bonus(5))
 		d[CROPS[crop]]+=amount
 		d.farming+=1
+		g.talents.fire("farm")
+		g.talents.fire("crop_"+CROPS[crop])
 		g.card.record("farming")
 		for k in ["crop","wet","age"]: put(i,k+suffix,0)
 		g.say("Farming Lv %d   /   +%d %s"%( [level(),amount,TITLES[crop]] ))
@@ -376,6 +378,7 @@ func handle(button):
 			else:
 				d[CROPS[chosen]]-=1
 				d.gold+=PAY[chosen]
+				g.talents.fire("produce_sale")
 				message="Sold one "+TITLES[chosen]+" for %dg."%PAY[chosen]
 				g.save()
 	elif button==KEY_1:
@@ -399,6 +402,7 @@ func handle(button):
 	elif button==KEY_9:
 		message="Collected %dg in rent."%val(i,"rent")
 		d.gold+=val(i,"rent")
+		if val(i,"rent")>0: g.talents.fire("rent")
 		put(i,"rent",0)
 		g.save()
 	refresh()

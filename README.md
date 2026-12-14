@@ -1,4 +1,4 @@
-# Echoes of the Ascendant • 0.9.0
+# Echoes of the Ascendant • 0.10.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
 ## Play
@@ -7,6 +7,14 @@ Extract the archive. In Godot 4.7.2 Standard, import project.godot and press F5.
 Move with WASD, look with the mouse, change camera with V and interact with E. Click for a slash. Click again during the last 0.24 seconds of recovery to queue the next cut. Chain two opposing cuts into an overhead finisher. Q sends out an area pulse every four seconds. Space rolls in your movement direction. First person dips without spinning the camera. Escape pauses.
 
 Talk to Mira at the left edge of the road. Mine two blue deposits, hunt two motes and return. Nearby kills also count. Use F to start a friendship favor. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
+
+## 0.10.0 • Skills and discoveries
+
+Press **T** in the field to pause and open Skills. Use **Q / E** to change trees, **arrows** to select, **Enter** to learn and **X** to refund. Close with **T** or **Esc**. See the [full guide to all 325 regular skills](SKILLS.md).
+
+Try gathering iron three times. The first harvest teaches Magnetite automatically. By the third you have received bonus iron and earned a Gathering point. Open Gathering, select Red Seam in the iron row and press Enter to start finding extra coal, too.
+
+The two Discoveries pages show progress toward 50 additional secrets. Press Enter on a revealed skill to equip or remove it. You can use five at a time.
 
 ## 0.9.0 • Adventurers’ Guild and character creation
 

@@ -154,6 +154,7 @@ func tick(dt):
 			g.say("Room secured   /   Recovering breath")
 		else:
 			g.data.clears+=1
+			g.talents.fire("clear")
 			g.data.gold+=45
 			g.data.ore+=4
 			g.data.flasks+=1

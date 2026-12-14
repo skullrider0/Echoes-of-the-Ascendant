@@ -1,14 +1,14 @@
 # Proposed milestones
 
-See [the changelog](CHANGELOG.md) for shipped systems. 0.9.0 adds public contracts, a rank card, visible equipment and a character editor.
+See [the changelog](CHANGELOG.md) for shipped systems. 0.10.0 adds universal, class and profession trees plus discoveries.
 
 | Target | Focus | Playable acceptance check |
 | --- | --- | --- |
-| 0.9.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
-| 0.9.2 | Artisan specializations | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
-| 0.10 | Anime art and combat | Replace articulated primitives with original rigged characters, telegraph attacks and improve first-person animations |
-| 0.11 | Simulated guild life | Adventurers compete for contracts, trade items and remember promises |
-| 0.12 | Deeper settlements | Add town shop interiors and revisit a settlement changed by a decision |
+| 0.10.1 | Desktop stability | Verify both cameras in the Choir, test sound levels, frame pacing, and port an existing save on Bazzite |
+| 0.10.2 | Artisan specializations | Choose alternate materials, specialize as an artisan and advance through commissions without fighting |
+| 0.11 | Anime art and combat | Replace articulated primitives with original rigged characters, telegraph attacks and improve first-person animations |
+| 0.12 | Simulated guild life | Adventurers compete for contracts, trade items and remember promises |
+| 0.13 | Deeper settlements | Add town shop interiors and revisit a settlement changed by a decision |
 
 ## Suggested next issue
 

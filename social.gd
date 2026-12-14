@@ -136,6 +136,7 @@ func call_next():
 
 func finish(i):
 	g.towns.credit(i)
+	if member(i): g.talents.fire("member_job")
 	var branch=val(i,"route")
 	var key="a" if branch==0 else "b"
 	var count=val(i,"quests")+1

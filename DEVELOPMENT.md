@@ -51,7 +51,7 @@ Use Godot 4.7.2 Standard from the repository root.
 godot --headless --quit-after 6 -- --test
 ```
 
-Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all eight PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
+Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require all nine PASS lines. Extra fixtures cover a pre-friendship save and its backup. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
 
 For a manual pass, back up your normal save and move it aside first.
 
@@ -101,3 +101,11 @@ The original unversioned JSON stores ore, cores, quest (0 new, 1 accepted, 2 for
 2. Test the merged commit from a clean checkout. Record which platforms actually ran. For desktop builds, install matching Godot export templates, create Linux and Windows presets and test each export on its target platform before labeling it verified.
 3. Tag the tested commit with an unused version, for example `git tag -a v0.1.1 -m "Bellflower fixes"` then `git push origin v0.1.1`. Create a GitHub Release with changes, known issues, save instructions and available builds. Label source-only releases clearly.
 4. If a regression ships, document it, revert the responsible change through a pull request and issue a new patch. Keep existing tags intact. Give players the previous version and matching save recovery steps.
+
+## 0.10.0 skill system
+
+Keep row and column order stable in talent_catalog.gd. Each row contains an event, a player-facing action and five name:effect:interval entries. Add successful action hooks through talents.fire. Batch identical sales with the amount parameter. The returned damage applies only to the current hit. Give new inventory effects a numeric save default first. Update SKILLS.md when tuning values.
+
+The additive talent_version 1 schema uses tree0 through tree64 as five-bit masks, ev_ counters, two 25-bit discovery masks and slot0 through slot4 holding one-based IDs or zero. Keep SECRET order stable. Timed effects and shields expire on restart. The ledger backs up a card save without talent_version to .v09.bak before conversion. Old contracts count for shared points, while practice and discovery counters start fresh.
+
+For a manual pass, open T in both cameras, check long clues, refund a branch, try a locked Bellsmith node, then load a save with five discoveries equipped. Check a bulk sale against the equivalent single sales.
