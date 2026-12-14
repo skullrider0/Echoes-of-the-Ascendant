@@ -1,0 +1,59 @@
+# Working on Echoes
+
+The goal is a single-player world that feels shared. Other adventurers should pursue their own goals, remember the player and react to events. Keep both camera modes playable, combat real-time and the world functional offline. Use original characters, lore and art. Record sources and redistribution terms for any third-party assets.
+
+## Start a change
+
+1. Read the [roadmap](ROADMAP.md) and [changelog](CHANGELOG.md). Check open issues for related work. Describe one observable result and how to test it.
+2. Start from a clean checkout. Run the baseline test below before editing.
+
+```sh
+git switch main
+git pull --ff-only origin main
+git switch -c feature/kite-memory
+```
+
+3. Make one focused change. Add a regression check. Update the Unreleased section and any affected controls or save notes.
+4. Review `git diff --check` and `git status --short`. Stage only relevant files, commit and run `git push -u origin HEAD`. Open a pull request to main covering behavior, test evidence, save compatibility and outstanding limitations. Include a screenshot for visible changes when possible.
+
+## Code map
+
+| Location | Responsibility |
+| --- | --- |
+| project.godot and vale.tscn | Window, compatibility renderer and root scene |
+| vale.gd, _ready and actor | Procedural map, meshes, HUD and initial state |
+| _input, _process and walk | Controls, camera placement, movement and timers |
+| strike, hit and tick_enemy | Damage, credit, respawns and boss state |
+| tick_folk and interact | NPC routes, party, gathering and quest transitions |
+| data, save and check_game | Persistence and headless scenario |
+
+Extract systems incrementally as they grow. For example, separate save loading and validation before expanding NPC memory. Keep existing behavior covered during each move.
+
+## Test before merging
+
+Use Godot 4.7.2 Standard from the repository root.
+
+```sh
+godot --headless --quit-after 6 -- --test
+```
+
+Require the PASS line and no script errors or failed assertions. The test writes user://test.json. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
+
+For a manual pass, back up your normal save and move it aside first.
+
+- Start fresh. Talk to Mira, gather two ores and collect two cores. Return and confirm Bellsmith unlocks exactly once.
+- Toggle V near a house and in the meadow. Check visibility, aim, dodge, pulse cooldown, pause and resume in both views.
+- Watch Pip hunt. Recruit and dismiss Kite. Check credit on shared kills. Get healed by Jun and test recovery after defeat.
+- Defeat the Crown. Restart and check class, inventory, party and victory. Confirm the boss stays gone. Restore your backup after testing.
+- Record OS, Godot version, commit, steps, expected and observed results. For Linux graphics issues include GPU, driver and Wayland or X11.
+
+## Save compatibility
+
+The original unversioned JSON stores ore, cores, quest (0 new, 1 accepted, 2 forged), party, won and kills. Preserve user://vale1.json and the project name unless providing migration. For new fields, supply defaults for missing keys. Test fresh, partially complete and victorious saves. Before changing existing fields, add a versioned migration and a backup. Never overwrite an unreadable save during recovery. Use synthetic fixtures in Git.
+
+## Publish an update
+
+1. Use a patch increment for fixes and a minor increment for new playable systems during 0.x. Move Unreleased entries to a dated version and match the README version.
+2. Test the merged commit from a clean checkout. Record which platforms actually ran. For desktop builds, install matching Godot export templates, create Linux and Windows presets and test each export on its target platform before labeling it verified.
+3. Tag the tested commit with an unused version, for example `git tag -a v0.1.1 -m "Bellflower fixes"` then `git push origin v0.1.1`. Create a GitHub Release with changes, known issues, save instructions and available builds. Label source-only releases clearly.
+4. If a regression ships, document it, revert the responsible change through a pull request and issue a new patch. Keep existing tags intact. Give players the previous version and matching save recovery steps.
