@@ -66,39 +66,80 @@ func tag(p,s,h):
 	l.visibility_range_end=23
 	return l
 
-func blade(p,pos):
-	var b=group(p,pos)
-	part(b,U*0.54,Vector3(.11,1.08,.055),"aaffff")
-	part(b,U*1.15,Vector3(.12,.2,.06),"ffffff",2)
-	part(b,Vector3.ZERO,Vector3(.41,.075,.09),"ffd065")
-	return b
+const Rig=preload("res://adventurer.gd")
+const ROLL=.52
+var combo=-1
+var duration=.46
+var buffered=false
+var impact=false
+var special=false
+var trail=[]
+var ribbon=MeshInstance3D.new()
+var roll_yaw=0.
 
 func actor(pos,hair,coat):
-	var a=group(self,pos)
-	var ink="262344"
-	part(a,U*.96,Vector3(.58,.74,.41),coat,3)
-	part(a,U*.82,Vector3(.58,.085,.43),ink,3)
-	part(a,U*1.32,Vector3(.53,.15,.44),"ffb447",1)
-	part(a,U*1.63,Vector3(.62,.62,.58),"ffdcc3",1)
-	part(a,Vector3(0,1.77,.075),Vector3(.72,.61,.67),hair,1)
-	for i in range(-2,3):
-		var bang=part(a,Vector3(i*.126,1.88,-.215+abs(i)*.03),Vector3(.21,.36+abs(i)*.065,.19),hair,2)
-		bang.rotation.z=PI+.32
-	for s in [-1,1]:
-		part(a,Vector3(.125*s,1.61,-.258),Vector3(.085,.146,.043),ink,1)
-		part(a,Vector3(.125*s,1.59,-.279),Vector3(.063,.077,.018),"267994",1)
-		part(a,Vector3(.125*s,1.64,-.28),Vector3.ONE*.032,"ffffff",1)
-		part(a,Vector3(.29*s,1.53,0),Vector3(.115,.55,.23),hair,1)
-		part(a,Vector3(.31*s,1.04,0),Vector3(.17,.53,.21),coat,3)
-		var leg=group(a,Vector3(.14*s,.68,0))
-		leg.name="foot"+str(s)
-		part(leg,-U*.31,Vector3(.19,.64,.22),ink,3)
-		part(leg,Vector3(0,-.57,-.04),Vector3(.21,.19,.32),"613947")
-	part(a,Vector3(0,1,.235),Vector3(.48,.64,.07),coat).rotation.x=-.22
-	var b=blade(a,Vector3(.34,.84,-.16))
-	b.name="magic"
-	b.rotation.x=-1.95
+	var a=Rig.new()
+	add_child(a)
+	a.position=pos
+	a.build(self,hair,coat,0 if hero==null else folk.size()+1)
 	return a
+
+func setup_effects():
+	hand=hero.equip(cam)
+	part(hand,Vector3.ZERO,Vector3(.122,.16,.14),"222039",1)
+	part(hand,Vector3(0,-.12,.115),Vector3(.135,.37,.142),"3054a7",3).rotation.x=-.78
+	add_child(ribbon)
+	ribbon.mesh=ImmediateMesh.new()
+	var mat=StandardMaterial3D.new()
+	mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo=true
+	mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+	ribbon.material_override=mat
+
+func slash_trail(dt,u):
+	for point in trail: point.age+=dt
+	while trail.size()>0 and trail[0].age>.115: trail.pop_front()
+	if u>.23 and u<.71:
+		var b=hero.sword if hero.visible else hand
+		trail.append({"base":b.global_position+b.global_basis.y*.31,"tip":b.global_position+b.global_basis.y*1.4,"age":0.})
+	var mesh=ribbon.mesh
+	mesh.clear_surfaces()
+	if trail.size()<2: return
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLE_STRIP)
+	for point in trail:
+		var c=Color("ffe387" if special else "75ffff")
+		c.a=.87*(1.-point.age/.115)
+		mesh.surface_set_color(c)
+		mesh.surface_add_vertex(point.tip)
+		c.a=.025
+		mesh.surface_set_color(c)
+		mesh.surface_add_vertex(point.base)
+	mesh.surface_end()
+
+func begin_cut(power):
+	special=power
+	combo=2 if power else ((combo+1)%3 if cd>-.56 else 0)
+	duration=[.44,.44,.59][combo]
+	cd=duration
+	impact=false
+	buffered=false
+	trail.clear()
+	if power: burst=4.
+
+func animate_player(dt,dir,roll):
+	var u=1.-cd/duration if cd>0 else -1.
+	hero.pose(dt,dir.length()>.1 and roll==0.,roll,combo,u)
+	var swing=Rig.swing(u)
+	var x=swing.x*(-1 if combo==1 else 1)
+	var dip=sin(PI*roll)
+	hand.position=Vector3(.32+.31*x-.23*swing.y,-.29+.16*x+.08*swing.y-.55*dip,-.57-.16*swing.y)
+	hand.rotation=Vector3(-.99+(.52*x if combo==2 else .13*x),-.86*x,.09-.46*x)
+	slash_trail(dt,u)
+	if u>=.46 and not impact:
+		impact=true
+		strike(special)
+	if cd<=0 and buffered: begin_cut(false)
 
 func panel(x,y,w,h,color):
 	var box=ColorRect.new()
@@ -161,12 +202,13 @@ func _ready():
 		part(self,Vector3(s*3,3,-23),Vector3(.7,6,.7),"ad384b")
 	part(self,Vector3(0,6,-23),Vector3(9,.51,1),"302749")
 	part(self,Vector3(0,5,-23),Vector3(8,.28,.45),"d04843")
+	preload("res://scenery.gd").dress(self,env,sun)
 	hero=actor(Vector3(0,0,17),"e6e7ff","3054a7")
-	hand=blade(cam,Vector3(.37,-.36,-.68))
+	setup_effects()
 	for row in [["Mira • Smith",-2,14,"b84245"],["Kite",2,11,"26776c"],["Jun • Herbalist",4,19,"8553ac"],["Pip_07",-4,8,"d95f45"]]:
 		var a=actor(Vector3(row[1],0,row[2]),row[3],row[3])
 		a.rotation.y=PI
-		folk.append({"a":a,"title":row[0],"label":tag(a,row[0],2.36),"cool":0.,"xp":0,"home":a.position,"back":false})
+		folk.append({"a":a,"title":row[0],"label":tag(a,row[0],2.36),"cool":0.,"xp":0,"home":a.position,"back":false,"pending":null})
 	for v in [Vector3(-4,0,8),Vector3(4,0,4),Vector3(-5,0,-4),Vector3(5,0,-9)]:
 		var r=group(self,v)
 		for j in 3:
@@ -237,20 +279,26 @@ func _input(e):
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
-		if e.keycode==KEY_V: fp=not fp
+		if e.keycode==KEY_V:
+			fp=not fp
+			trail.clear()
 		if e.keycode==KEY_E: interact()
-		if e.keycode==KEY_SPACE and dash<=0:
+		if e.keycode==KEY_SPACE and dash<=0 and cd<=.12:
+			cd=0.
+			buffered=false
 			dash=1.1
 			dodge=direction()
 			if dodge==Vector3.ZERO: dodge=-hero.basis.z
-		if e.keycode==KEY_Q and burst<=0:
-			burst=4.
-			strike(true)
+			roll_yaw=atan2(-dodge.x,-dodge.z)
+		if e.keycode==KEY_Q and burst<=0 and cd<=0 and dash<=1.1-ROLL:
+			begin_cut(true)
 	if paused: return
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.003
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
-	if e is InputEventMouseButton and e.pressed and e.button_index==1 and cd<=0: strike(false)
+	if e is InputEventMouseButton and e.pressed and e.button_index==1 and dash<=1.1-ROLL:
+		if cd<=0: begin_cut(false)
+		elif cd<.24: buffered=true
 
 func direction():
 	return Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),0,int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W))).normalized().rotated(U,yaw)
@@ -271,9 +319,8 @@ func ring(pos,r,c):
 	tw.tween_callback(a.queue_free)
 
 func strike(skill):
-	cd=.4
 	var radius=5 if skill else 3
-	ring(hero.position,radius,"ffe883" if skill else "afffff")
+	if skill: ring(hero.position,radius,"ffe883")
 	for m in mobs:
 		var v=m.a.position-hero.position
 		if m.a.visible and v.length()<radius and (skill or v.normalized().dot(-hero.basis.z)>.12):
@@ -282,6 +329,15 @@ func strike(skill):
 
 func hit(m,dmg,who):
 	m.hp-=dmg
+	var spark=group(self,m.a.position+U*(1.3 if m.boss else .67))
+	var tween=create_tween().set_parallel()
+	for i in 8:
+		var d=Vector3(cos(i*2.4),sin(i*2.4),.42)
+		var ray=part(spark,d*.21,Vector3(.048,.26,.048),"fff1a2")
+		ray.rotation.z=i*2.4-PI/2
+		tween.tween_property(ray,"position",d*1.13,.18)
+		tween.tween_property(ray,"scale",Vector3.ONE*.001,.18)
+	tween.chain().tween_callback(spark.queue_free)
 	if m.hp>0: return
 	m.a.hide()
 	m.resp=14.
@@ -301,12 +357,15 @@ func walk(a,dir,speed,dt):
 	if dir.length()>.1:
 		a.position+=dir.normalized()*dt*speed
 		a.rotation.y=atan2(-dir.x,-dir.z)
-	for s in [-1,1]:
-		a.get_node("foot"+str(s)).rotation.x=s*sin(t*12)*.48 if dir.length()>.1 else 0.
 
 func tick_folk(f,dt):
 	var a=f.a
 	f.cool-=dt
+	if f.pending!=null and f.cool<=.79:
+		var victim=f.pending
+		f.pending=null
+		if victim.a.visible and victim.a.position.distance_to(a.position)<2.5:
+			hit(victim,12+min(8,int(f.xp/3.)),f)
 	var dest=f.home
 	var prey=null
 	var joined=f==folk[1] and data.party
@@ -326,16 +385,17 @@ func tick_folk(f,dt):
 			if best<2:
 				if f.cool<=0:
 					f.cool=1.
-					hit(prey,12+min(8,int(f.xp/3.)),f)
-					ring(a.position,1.5,"fcc6ff")
+					f.pending=prey
+					a.rotation.y=atan2(a.position.x-prey.a.position.x,a.position.z-prey.a.position.z)
 				dest=a.position
 		f.label.text="%s   Lv %d   %s"%[f.title,1+int(f.xp/3.),"◆" if joined else ""]
-		a.get_node("magic").rotation.x=-1.95+max(0.,f.cool-.72)*5
 	if a.position.distance_to(hero.position)<2.2 and prey==null:
 		var v=hero.position-a.position
 		a.rotation.y=atan2(-v.x,-v.z)
 		if not joined: dest=a.position
 	walk(a,dest-a.position,5.7 if joined else 1.65,dt)
+
+	a.pose(dt,dest.distance_to(a.position)>.1,0.,0,(1.-f.cool)/.46 if f.cool>.54 else -1.)
 
 func tick_enemy(m,dt):
 	var a=m.a
@@ -366,7 +426,7 @@ func tick_enemy(m,dt):
 		if m.cool<=0:
 			ring(a.position,reach,"ff525c")
 			m.cool=1.55
-			if v.length()<reach and dash<.81:
+			if v.length()<reach and (dash<.69 or dash>1.04):
 				hp-=26 if m.boss else 11
 				if hp<=0:
 					hero.position=Vector3(0,0,17)
@@ -382,9 +442,10 @@ func _process(dt):
 	cd-=dt
 	burst-=dt
 	dash-=dt
-	var dir=dodge if dash>.87 else direction()
-	walk(hero,dir,16 if dash>.87 else 5.2,dt)
-	hero.rotation.y=yaw
+	var roll=clamp((1.1-dash)/ROLL,0.,1.) if dash>1.1-ROLL else 0.
+	var dir=dodge if roll>0 else direction()
+	walk(hero,dir,3.6+5.6*sin(PI*roll) if roll>0 else (2.7 if cd>0 else 5.2),dt)
+	hero.rotation.y=lerp_angle(yaw,roll_yaw,smoothstep(0.,.15,roll)*(1.-smoothstep(.83,1.,roll)))
 	hero.position=hero.position.limit_length(29)
 	for h in walls:
 		var v=hero.position-h.position
@@ -392,7 +453,7 @@ func _process(dt):
 			if 3-abs(v.x)<3.5-abs(v.z): hero.position.x=h.position.x+sign(v.x)*3
 			else: hero.position.z=h.position.z+sign(v.z)*3.5
 	cam.rotation=Vector3(pitch,yaw,0)
-	cam.position=hero.position+U*1.63
+	cam.position=hero.position+U*(1.63-(.41 if fp else .12)*sin(PI*roll))
 	if not fp:
 		for i in 22:
 			var next=cam.position+cam.basis.z*.21
@@ -403,9 +464,7 @@ func _process(dt):
 			cam.position=next
 	hero.visible=cam.position.distance_to(hero.position+U*1.63)>.7
 	hand.visible=not hero.visible
-	var swing=sin(max(0.,cd)*PI/.4)
-	hero.get_node("magic").rotation.x=-1.95+swing*1.65
-	hand.rotation=Vector3(-.9,0,.25+swing*1.1)
+	animate_player(dt,dir,roll)
 	for m in mobs: tick_enemy(m,dt)
 	for f in folk: tick_folk(f,dt)
 	for r in rocks:
@@ -421,7 +480,7 @@ func _process(dt):
 	var task=["Find Mira by the road","Bring Mira 2 ore and 2 cores","Defeat the Crown beyond the red gate"][int(data.quest)]
 	if data.won: task="Bell restored   •   Return to Mira"
 	hud.text="BELLFLOWER     /     %s     •     HP %d\n%s\nSky ore   %d     /     Cores   %d     /     Kills   %d"%["Bellsmith" if data.quest==2 else "Wanderer",hp,task,data.ore,data.cores,data.kills]
-	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Slash      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "Follow the road between the houses",max(0.,burst)]
+	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "Follow the road between the houses",max(0.,burst)]
 	if "--test" in OS.get_cmdline_user_args() and not has_meta("tested"):
 		set_meta("tested",true)
 		check_game()
@@ -432,6 +491,16 @@ func check_game():
 	e.pressed=true
 	_input(e)
 	assert(fp)
+	e.keycode=KEY_SPACE
+	_input(e)
+	assert(dash>1.)
+	hero.pose(.01,false,.5,0,-1.)
+	assert(hero.root.basis.y.y<-.99 and not hero.sword.visible)
+	assert(hero.head.global_position.y>.47)
+	hero.pose(.01,false,0.,0,-1.)
+	assert(hero.sword.visible)
+	dash=0.
+	hero.visible=true
 	target=folk[0]
 	interact()
 	for i in 2:
@@ -439,8 +508,16 @@ func check_game():
 		interact()
 		hero.position=mobs[i].a.position+Vector3.BACK
 		for j in 3:
+			begin_cut(false)
+			assert(combo==j)
+			var before=mobs[i].hp
+			for frame in 20:
+				cd=duration*(1.-frame/20.)
+				animate_player(.022,Vector3.ZERO,0.)
+				if frame==7: assert(mobs[i].hp==before)
+				if frame==10: assert(mobs[i].hp==before-19)
+			assert(mobs[i].hp==before-19)
 			cd=0.
-			strike(false)
 	assert(data.cores==2)
 	target=folk[0]
 	interact()
@@ -457,5 +534,5 @@ func check_game():
 	for i in 1200:
 		for f in folk: tick_folk(f,.03)
 		for m in mobs: tick_enemy(m,.03)
-	print("PASS quest, party, camera, combat, save, simulation")
+	print("PASS roll, combo timing, quest, party, camera, combat, save, simulation")
 	get_tree().quit()

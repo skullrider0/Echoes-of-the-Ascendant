@@ -21,9 +21,11 @@ git switch -c feature/kite-memory
 | Location | Responsibility |
 | --- | --- |
 | project.godot and vale.tscn | Window, compatibility renderer and root scene |
-| vale.gd, _ready and actor | Procedural map, meshes, HUD and initial state |
+| vale.gd, _ready and actor | Map, HUD and initial state |
+| adventurer.gd | Character geometry, joints, locomotion, roll and attack poses |
+| scenery.gd | Lighting, village details and blossoms |
 | _input, _process and walk | Controls, camera placement, movement and timers |
-| strike, hit and tick_enemy | Damage, credit, respawns and boss state |
+| begin_cut, animate_player, strike, hit and tick_enemy | Damage, credit, respawns and boss state |
 | tick_folk and interact | NPC routes, party, gathering and quest transitions |
 | data, save and check_game | Persistence and headless scenario |
 
@@ -42,7 +44,7 @@ Require the PASS line and no script errors or failed assertions. The test writes
 For a manual pass, back up your normal save and move it aside first.
 
 - Start fresh. Talk to Mira, gather two ores and collect two cores. Return and confirm Bellsmith unlocks exactly once.
-- Toggle V near a house and in the meadow. Check visibility, aim, dodge, pulse cooldown, pause and resume in both views.
+- Toggle V near a house and in the meadow. Check mirrored slashes, overhead finisher, first-person dip, roll landing, visibility, aim, dodge, pulse cooldown, pause and resume in both views.
 - Watch Pip hunt. Recruit and dismiss Kite. Check credit on shared kills. Get healed by Jun and test recovery after defeat.
 - Defeat the Crown. Restart and check class, inventory, party and victory. Confirm the boss stays gone. Restore your backup after testing.
 - Record OS, Godot version, commit, steps, expected and observed results. For Linux graphics issues include GPU, driver and Wayland or X11.

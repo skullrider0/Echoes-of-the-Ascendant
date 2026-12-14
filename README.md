@@ -1,10 +1,10 @@
-# Echoes of the Ascendant • 0.1.0
+# Echoes of the Ascendant • 0.2.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
 ## Play
 Extract the archive. In Godot 4.7.2 Standard, import project.godot and press F5. Alternatively run `godot --path .` in this directory. Close the window to exit.
 
-Move with WASD, look with the mouse, change camera with V and interact with E. Left click for a forward slash. Q sends out an area pulse every four seconds. Space dodges in your movement direction. Escape pauses.
+Move with WASD, look with the mouse, change camera with V and interact with E. Click for a slash. Click again during the last 0.24 seconds of recovery to queue the next cut. Chain two opposing cuts into an overhead finisher. Q sends out an area pulse every four seconds. Space rolls in your movement direction. First person dips without spinning the camera. Escape pauses.
 
 Talk to Mira at the left edge of the road. Mine two blue deposits, hunt two motes and return. Nearby kills also count. Kite can join or leave your party with E. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
 
@@ -26,7 +26,7 @@ For ZIP installs, download [main as a ZIP](https://github.com/skullrider0/Echoes
 
 ## Project status
 
-This is a source prototype. Characters use procedural placeholder geometry. Dialogue and adventurer behavior are scripted. Houses block movement but some scenery has no collision. Audio, interiors, an economy and native release builds are still pending.
+This is a source prototype. Characters use articulated procedural meshes. Dialogue and adventurer behavior are scripted. Houses block movement but some scenery has no collision. Audio, interiors, an economy and native release builds are still pending.
 
 - [Development and release guide](DEVELOPMENT.md)
 - [Planned milestones](ROADMAP.md)
