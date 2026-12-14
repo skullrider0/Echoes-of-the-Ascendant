@@ -27,7 +27,10 @@ git switch -c feature/kite-memory
 | _input, _process and walk | Controls, camera placement, movement and timers |
 | begin_cut, animate_player, strike, hit and tick_enemy | Damage, credit, respawns and boss state |
 | tick_folk and interact | NPC routes, party, gathering and quest transitions |
-| data, save and check_game | Persistence and headless scenario |
+| ledger.gd | Save validation, migration, field forge and journal |
+| choir.gd | Dungeon transitions, encounters and area warnings |
+| radar.gd | North-up minimap |
+| vale.gd, check_game and test_expansion | Headless progression scenarios |
 
 Extract systems incrementally as they grow. For example, separate save loading and validation before expanding NPC memory. Keep existing behavior covered during each move.
 
@@ -39,7 +42,7 @@ Use Godot 4.7.2 Standard from the repository root.
 godot --headless --quit-after 6 -- --test
 ```
 
-Require the PASS line and no script errors or failed assertions. The test writes user://test.json. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
+Require the PASS line and no script errors or failed assertions. The test uses user://test.json and user://migration-test.json plus a test backup. Require both PASS lines. It directly invokes some actions, bypassing normal cooldowns and movement. It checks state changes, not rendering or full save restoration.
 
 For a manual pass, back up your normal save and move it aside first.
 
@@ -49,7 +52,12 @@ For a manual pass, back up your normal save and move it aside first.
 - Defeat the Crown. Restart and check class, inventory, party and victory. Confirm the boss stays gone. Restore your backup after testing.
 - Record OS, Godot version, commit, steps, expected and observed results. For Linux graphics issues include GPU, driver and Wayland or X11.
 
+- Verify the minimap, J menu, G recall, M audio toggle and lantern orders at night. Enter the Choir with Kite and alone. Test retreat, flask cooldown, boss warning, victory and repeat difficulty.
+- Verify old saves are backed up, then restart twice. Confirm NPC levels, bond, orders and gear persist.
+
 ## Save compatibility
+
+Schema 1 adds the defaults in ledger.gd EXTRA. Loading a legacy file first creates a .v02.bak sibling. Writes use a temporary sibling followed by rename. A load error disables saving for that session. Arena progress and timers are intentionally transient.
 
 The original unversioned JSON stores ore, cores, quest (0 new, 1 accepted, 2 forged), party, won and kills. Preserve user://vale1.json and the project name unless providing migration. For new fields, supply defaults for missing keys. Test fresh, partially complete and victorious saves. Before changing existing fields, add a versioned migration and a backup. Never overwrite an unreadable save during recovery. Use synthetic fixtures in Git.
 

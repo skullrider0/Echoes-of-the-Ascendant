@@ -1,4 +1,4 @@
-# Echoes of the Ascendant • 0.2.0
+# Echoes of the Ascendant • 0.3.0
 A small offline action RPG prototype in Bellflower Vale. All meshes are created in GDScript.
 
 ## Play
@@ -8,7 +8,27 @@ Move with WASD, look with the mouse, change camera with V and interact with E. C
 
 Talk to Mira at the left edge of the road. Mine two blue deposits, hunt two motes and return. Nearby kills also count. Kite can join or leave your party with E. Jun heals you. Watch for red enemy names before dodging. Follow the road to the red gate after learning the Bellsmith class.
 
-Progress saves automatically in user://vale1.json after interactions and credited kills. Position, health and simulated adventurer levels reset on launch. To replay, close the game and rename that save in Godot's user data folder.
+## 0.3.0 • The Sunken Choir
+
+Already beat the Hollow Crown? Walk under the red gate and press **E**. New players should finish Mira’s quest first. Call Kite from town with **G**, then press **E** near Kite to invite or dismiss. The gold ring on the north-up minimap points to Mira or the gate. Cyan dots are ore, green dots are people and red dots are enemies.
+
+| Input | Action |
+| --- | --- |
+| J | Open or close the guild journal. Gameplay pauses while open |
+| 1 / 2 in journal | Temper your blade or coat after unlocking Bellsmith. Each has four ranks |
+| 3 / 4 in journal | Buy a healing flask or trade two ore for 12 gold. The first twelve orders light the road |
+| H | Drink a flask for 45 HP. Six-second cooldown |
+| G | Call Kite in town |
+| R | Retreat from the Choir |
+| M | Toggle synthesized sound cues |
+
+Each credited kill pays five gold. Fight near recruited Kite for five shared kills to grant Kite five bonus damage. The journal ranks your credited kills against the adventurers’ own finishing blows. Jun walks between the gathering grounds, market and infirmary over an eight-minute day.
+
+The Choir has two waves of guards followed by the Glass Cantor. Recover 18 HP between waves. Leave the violet circle before it fills. The Cantor attacks more frequently below half health. Clearing the instance earns 45 gold, four ore and a flask. Difficulty rises for five clears. Retreat or defeat resets the waves. You keep collected loot.
+
+## Saves
+
+Progress saves automatically to user://vale1.json after interactions, credited kills, purchases and every 30 seconds of gameplay. Quit normally to save NPC progress. Position, health and active dungeon waves reset on launch. The first load of an unversioned save makes a sibling vale1.json.v02.bak copy before migration. If saving is disabled, close the game, preserve the problematic file and restore a known good backup. To replay, close the game and rename that save in Godot's user data folder.
 
 ## Get updates
 
@@ -26,7 +46,7 @@ For ZIP installs, download [main as a ZIP](https://github.com/skullrider0/Echoes
 
 ## Project status
 
-This is a source prototype. Characters use articulated procedural meshes. Dialogue and adventurer behavior are scripted. Houses block movement but some scenery has no collision. Audio, interiors, an economy and native release builds are still pending.
+This is a source prototype. Characters use articulated procedural meshes. Dialogue and adventurer behavior are scripted. Houses block movement but some scenery has no collision. Interiors, an open market and native release builds are still pending.
 
 - [Development and release guide](DEVELOPMENT.md)
 - [Planned milestones](ROADMAP.md)

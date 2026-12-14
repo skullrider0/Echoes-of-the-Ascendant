@@ -4,6 +4,16 @@
 
 No pending changes recorded.
 
+## 0.3.0 — 2026-12-14
+
+- Added the repeatable Sunken Choir, guard waves, Glass Cantor, escape and clear rewards.
+- Added the field forge, ranked blade and coat, lantern commissions, gold and healing flasks.
+- Added persistent NPC kill counts, Kite’s shared history and bond bonus, Jun’s daily route and a day/night cycle.
+- Added a guild journal, minimap, damage numbers, sound cues and companion recall.
+- Added versioned save migration with a legacy backup and write protection on load failure.
+
+Both headless scenarios passed. Rendered desktop playtesting is pending.
+
 ## 0.2.0 — 2026-12-14
 
 Added articulated characters, directional rolls, buffered three-cut combos, blade trails and impact sparks. Damage now resolves during the swing. First person uses a separate view model and a steady camera dip. Added flowering trees, building trim and warmer lighting. Save format unchanged.

@@ -154,15 +154,50 @@ func panel(x,y,w,h,color):
 	l.add_theme_color_override("font_color",Color(color))
 	return l
 
+var radar=preload("res://radar.gd").new()
+var lanterns=0
+var ledger=preload("res://ledger.gd").new()
+var choir=preload("res://choir.gd").new()
+var journal
+var status
+var daylight
+var sky_env
+var autosave=0.
+var audio={}
+var heal_cd=0.
+var notice=""
+
+func tone(hz):
+	if data.muted or "--test" in OS.get_cmdline_user_args(): return
+	if not audio.has(hz):
+		var sound=AudioStreamWAV.new()
+		sound.format=AudioStreamWAV.FORMAT_16_BITS
+		sound.mix_rate=22050
+		var samples=PackedByteArray()
+		samples.resize(12000)
+		for i in 6000:
+			var x=i/22050.
+			var y=TAU*x*hz
+			samples.encode_s16(i*2,int(4400*(sin(y)+.32*sin(2.01*y))*exp(-15*x)*minf(1.,i/60.)))
+		sound.data=samples
+		audio[hz]=sound
+	var voice=AudioStreamPlayer.new()
+	add_child(voice)
+	voice.stream=audio[hz]
+	voice.finished.connect(voice.queue_free)
+	voice.play()
+
 func _ready():
-	if "--test" in OS.get_cmdline_user_args(): savepath="user://test.json"
-	elif FileAccess.file_exists(savepath):
-		data.merge(JSON.parse_string(FileAccess.get_file_as_string(savepath)),true)
+	if "--test" in OS.get_cmdline_user_args():
+		savepath="user://test.json"
+		data.merge(ledger.EXTRA)
+	else: ledger.load_into(savepath,data)
 	seed(42)
 	add_child(cam)
 	var env=Environment.new()
 	cam.environment=env
 	env.background_mode=Environment.BG_SKY
+	sky_env=env
 	env.sky=Sky.new()
 	env.sky.sky_material=ProceduralSkyMaterial.new()
 	env.ambient_light_source=Environment.AMBIENT_SOURCE_COLOR
@@ -172,6 +207,7 @@ func _ready():
 	env.fog_density=.009
 	var sun=DirectionalLight3D.new()
 	add_child(sun)
+	daylight=sun
 	sun.rotation_degrees=Vector3(-52,-37,0)
 	sun.shadow_enabled=true
 	part(self,-U*.16,Vector3(160,.32,160),"78ba73")
@@ -225,12 +261,27 @@ func _ready():
 			part(m,Vector3(k*.29,1,0),Vector3(.26,.55,.26),"ffca52",2)
 		var life=330 if boss else 55
 		mobs.append({"a":m,"home":p,"boss":boss,"hp":life,"max":life,"cool":1.,"resp":0.,"label":tag(m,"",1.55),"marked":false})
+	choir.build(self)
+	light_road()
+	folk[1].xp=data.kite
+	folk[3].xp=data.pip
+	status=panel(876,20,382,96,"9fffea")
 	hud=panel(22,20,485,96,"fff1c2")
 	logbox=panel(22,565,730,132,"bdfaff")
 	hint=panel(778,565,480,132,"fff2d1")
 	panel(637,357,6,6,"ffffff").get_parent().color=Color.WHITE
 	say("Welcome to Bellflower Vale   /   Offline shard 01")
-	say("Mira   “Hear that? Even the bell has gone quiet.”")
+	radar.g=self
+	radar.position=Vector2(1058,122)
+	add_child(radar)
+	journal=panel(230,77,820,566,"fff1cc")
+	journal.get_parent().color=Color("0b1325fc")
+	journal.get_parent().hide()
+	journal.add_theme_font_size_override("font_size",18)
+	if ledger.blocked: say(ledger.message)
+	elif data.clears: say("Mira   “The Choir left its echo in every lantern.”")
+	elif data.won: say("Mira   “Something stirred beyond the red gate. Take Kite.”")
+	else: say("Mira   “Hear that? Even the bell has gone quiet.”")
 	Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
 
 func say(s):
@@ -239,12 +290,22 @@ func say(s):
 	logbox.text="\n".join(lines)
 
 func save():
-	var f=FileAccess.open(savepath,FileAccess.WRITE)
-	f.store_string(JSON.stringify(data))
+	data.kite=folk[1].xp
+	data.pip=folk[3].xp
+	if not ledger.blocked and not ledger.write(savepath,data): say(ledger.message)
+	autosave=0.
+
+func _notification(what):
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and folk.size()==4: save()
 
 func interact():
-	if target==null: return
+	if target==null or choir.wave: return
+	if target==choir.gate:
+		choir.enter()
+		return
 	if target in rocks:
+		if not target.a.visible: return
+		tone(740)
 		target.cool=24.
 		target.a.hide()
 		data.ore+=1
@@ -260,7 +321,8 @@ func interact():
 			data.cores-=2
 			say("Mira   “You heard the pitch before I did. Take my seal.”")
 			say("Hidden class   Bellsmith   •   Damage up   •   Q resonates")
-		elif data.won: say("Mira   “Every hour, I hear your work across the valley.”")
+		elif data.clears: say("Mira   “Your %d Choir victories have become a tavern song.”"%data.clears)
+		elif data.won: say("Mira   “Press E beneath the red gate. Follow the bells.”")
 		elif data.quest==2: say("Mira   “Follow the road through the red gate, Bellsmith.”")
 		else: say("Mira   “Blue crystals by the road. Motes in the meadow.”")
 	elif target==folk[2]:
@@ -270,15 +332,57 @@ func interact():
 		data.party=not data.party if target==folk[1] else data.party
 		if target==folk[1]:
 			say("Kite   “I’ll cover you. We split the credit.”" if data.party else "Kite   “Catch you at the gate.”")
-		else: say("Pip_07   “%d kills today. Are you keeping score too?”"%target.xp)
+			if data.party and data.shared: say("Kite   “Remember when we toppled the Crown together?”")
+			elif data.party and data.bond>=5: say("Kite   “I know your timing now. Let me take point.”")
+		elif target.xp>data.kills: say("Pip_07   “I’m ahead by %d. Race you to the next mote!”"%(target.xp-data.kills))
+		else: say("Pip_07   “%d already? Leave a few for me!”"%data.kills)
 	save()
 
 func _input(e):
 	if e is InputEventKey and e.pressed and not e.echo:
+		if e.keycode==KEY_M:
+			data.muted=not data.muted
+			say("Sound off" if data.muted else "Sound on")
+			save()
+		if journal.get_parent().visible:
+			if e.keycode in [KEY_ESCAPE,KEY_J]:
+				journal.get_parent().hide()
+				Input.mouse_mode=Input.MOUSE_MODE_CAPTURED
+			elif e.keycode in [KEY_1,KEY_2,KEY_3,KEY_4]:
+				notice=ledger.craft(data,e.keycode)
+				light_road()
+				journal.text=ledger.journal(data,notice)
+				tone(660)
+				save()
+			return
 		if e.keycode==KEY_ESCAPE:
 			paused=not paused
 			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE if paused else Input.MOUSE_MODE_CAPTURED
 		if paused: return
+		if e.keycode==KEY_J:
+			data.kite=folk[1].xp
+			data.pip=folk[3].xp
+			journal.text=ledger.journal(data,"")
+			journal.get_parent().show()
+			Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
+			return
+		if e.keycode==KEY_G and not choir.wave:
+			if hero.position.z>=4:
+				folk[1].pending=null
+				folk[1].a.position=hero.position-hero.basis.z*1.5
+				target=folk[1]
+				say("Kite   “You called? Press E to change our party.”")
+			else: say("Call Kite from the village.")
+			return
+		if e.keycode==KEY_R and choir.wave:
+			choir.leave()
+			return
+		if e.keycode==KEY_H and data.flasks>0 and hp<100 and heal_cd<=0:
+			hp=minf(hp+45,100)
+			data.flasks-=1
+			heal_cd=6.
+			tone(550)
+			save()
 		if e.keycode==KEY_V:
 			fp=not fp
 			trail.clear()
@@ -292,7 +396,7 @@ func _input(e):
 			roll_yaw=atan2(-dodge.x,-dodge.z)
 		if e.keycode==KEY_Q and burst<=0 and cd<=0 and dash<=1.1-ROLL:
 			begin_cut(true)
-	if paused: return
+	if paused or journal.get_parent().visible: return
 	if e is InputEventMouseMotion:
 		yaw-=e.relative.x*.003
 		pitch=clamp(pitch-e.relative.y*.003,-1.15,.65)
@@ -321,14 +425,22 @@ func ring(pos,r,c):
 func strike(skill):
 	var radius=5 if skill else 3
 	if skill: ring(hero.position,radius,"ffe883")
-	for m in mobs:
+	tone(330 if skill else 155)
+	for m in (choir.foes if choir.wave else mobs):
 		var v=m.a.position-hero.position
 		if m.a.visible and v.length()<radius and (skill or v.normalized().dot(-hero.basis.z)>.12):
 			m.marked=true
-			hit(m,(33 if data.quest==2 else 19)*(2 if skill else 1),null)
+			hit(m,((33 if data.quest==2 else 19)+5*data.blade)*(2 if skill else 1),null)
 
 func hit(m,dmg,who):
 	m.hp-=dmg
+	if hero.position.distance_to(m.a.position)<12:
+		var label=tag(self,str(dmg),0)
+		label.global_position=m.a.position+U*(2.8 if m.boss or m.get("elite",false) else 1.28)
+		label.modulate=Color("ffda66" if who==null else "affff2")
+		var float_up=create_tween()
+		float_up.tween_property(label,"position",label.position+U*1.2+Vector3.RIGHT*.38,.52)
+		float_up.tween_callback(label.queue_free)
 	var spark=group(self,m.a.position+U*(1.3 if m.boss else .67))
 	var tween=create_tween().set_parallel()
 	for i in 8:
@@ -347,9 +459,16 @@ func hit(m,dmg,who):
 	if m.marked or (who==folk[1] and data.party) or hero.position.distance_to(m.a.position)<5:
 		data.kills+=1
 		data.cores+=1
-		say("Party   +1 mote core")
+		data.gold+=5
+		if data.party and folk[1].a.position.distance_to(m.a.position)<9:
+			data.bond+=1
+			if data.bond==5: say("Kite   “We fight as one now.”   +5 companion damage")
+		say("Party   +1 core   +5 gold")
+		tone(494)
 		if m.boss:
 			data.won=true
+			data.shared=data.party and folk[1].a.position.distance_to(m.a.position)<9
+			choir.gate.a.show()
 			say("[World]   The Crown fell! Bellflower rings again.")
 		save()
 
@@ -365,17 +484,19 @@ func tick_folk(f,dt):
 		var victim=f.pending
 		f.pending=null
 		if victim.a.visible and victim.a.position.distance_to(a.position)<2.5:
-			hit(victim,12+min(8,int(f.xp/3.)),f)
+			hit(victim,12+(5 if f==folk[1] and data.bond>=5 else 0)+min(8,int(f.xp/3.)),f)
 	var dest=f.home
 	var prey=null
 	var joined=f==folk[1] and data.party
-	if f==folk[2]: dest=Vector3(4,0,15+5*cos(t*.15))
+	if f==folk[2]:
+		dest=Vector3(4,0,20 if data.hour>=18 or data.hour<6 else (6 if data.hour<12 else 13))
+		f.label.text="Jun   /   "+("Infirmary" if dest.z==20 else ("Gathering" if dest.z==6 else "Market"))
 	if f==folk[1] or f==folk[3]:
 		if joined: dest=hero.position+hero.basis.x*1.6
 		elif not f.back: dest=Vector3(f.home.x,0,-16)
 		if dest.distance_to(a.position)<.4 and not joined: f.back=not f.back
 		var best=8.
-		for m in mobs:
+		for m in (choir.foes if choir.wave and joined else mobs):
 			var d=m.a.position.distance_to(a.position)
 			if m.a.visible and d<best and (not m.boss or joined) and (not joined or m.a.position.distance_to(hero.position)<7):
 				best=d
@@ -427,18 +548,45 @@ func tick_enemy(m,dt):
 			ring(a.position,reach,"ff525c")
 			m.cool=1.55
 			if v.length()<reach and (dash<.69 or dash>1.04):
-				hp-=26 if m.boss else 11
-				if hp<=0:
-					hero.position=Vector3(0,0,17)
-					hp=100
-					say("Jun   “You’re back. I saved your pack.”")
+				hurt(26 if m.boss else 11)
+
+func hurt(amount):
+	if .69<=dash and dash<=1.04: return
+	hp-=maxi(1,amount-2*data.coat)
+	tone(97)
+	if hp<=0:
+		if choir.wave: choir.leave()
+		hero.position=Vector3(0,0,17)
+		hp=100
+		say("Jun   “You’re back. I saved your pack.”")
+
+func time_of_day(dt):
+	var old_hour=int(data.hour)
+	data.hour=fmod(data.hour+dt/20.,24.)
+	if old_hour!=int(data.hour):
+		if int(data.hour)==18: say("[Vale]   Lantern hour. Jun is heading back to the infirmary.")
+		if int(data.hour)==6: say("[Vale]   Dawn broke. Jun is gathering by the road.")
+	var light=clampf(.5+.88*cos((data.hour-12)*PI/12.),0.,1.)
+	if choir.wave: light=.07
+	daylight.light_energy=.22+.85*light
+	sky_env.ambient_light_energy=.37+.18*light
+	sky_env.ambient_light_color=Color("b6bdf5").lerp(Color("ffeaff"),light)
+	sky_env.sky.sky_material.sky_top_color=Color("151537").lerp(Color("4385d9"),light)
+	sky_env.sky.sky_material.sky_horizon_color=Color("4c4274").lerp(Color("ffeacc"),light)
+	sky_env.fog_light_color=Color("534678").lerp(Color("ffebdc"),light)
+	autosave+=dt
+	if autosave>=30: save()
 
 func _process(dt):
+	if journal.get_parent().visible: return
 	if paused:
 		hint.text="Paused   /   Esc to resume"
 		return
 	dt=min(dt,.05)
 	t+=dt
+	time_of_day(dt)
+	radar.queue_redraw()
+	heal_cd-=dt
 	cd-=dt
 	burst-=dt
 	dash-=dt
@@ -446,7 +594,8 @@ func _process(dt):
 	var dir=dodge if roll>0 else direction()
 	walk(hero,dir,3.6+5.6*sin(PI*roll) if roll>0 else (2.7 if cd>0 else 5.2),dt)
 	hero.rotation.y=lerp_angle(yaw,roll_yaw,smoothstep(0.,.15,roll)*(1.-smoothstep(.83,1.,roll)))
-	hero.position=hero.position.limit_length(29)
+	if choir.wave: hero.position=choir.CENTER+(hero.position-choir.CENTER).limit_length(13.7)
+	else: hero.position=hero.position.limit_length(29)
 	for h in walls:
 		var v=hero.position-h.position
 		if abs(v.x)<3 and abs(v.z)<3.5:
@@ -465,20 +614,28 @@ func _process(dt):
 	hero.visible=cam.position.distance_to(hero.position+U*1.63)>.7
 	hand.visible=not hero.visible
 	animate_player(dt,dir,roll)
-	for m in mobs: tick_enemy(m,dt)
+	if choir.wave: choir.tick(dt)
+	else:
+		for m in mobs: tick_enemy(m,dt)
 	for f in folk: tick_folk(f,dt)
 	for r in rocks:
 		r.cool-=dt
 		r.a.visible=r.cool<=0
 	target=null
 	var dist=3.1
-	for f in folk+rocks:
+	for f in rocks+folk:
 		var d=f.a.position.distance_to(hero.position)
-		if f.a.visible and d<dist:
+		if f.a.visible and d<dist and (f!=folk[1] or target==null):
 			dist=d
 			target=f
+	if data.won and not choir.wave and hero.position.distance_to(choir.gate.a.position)<3.3: target=choir.gate
+	if choir.wave: target=null
 	var task=["Find Mira by the road","Bring Mira 2 ore and 2 cores","Defeat the Crown beyond the red gate"][int(data.quest)]
-	if data.won: task="Bell restored   •   Return to Mira"
+	if data.won: task="E at the red gate   •   Choir clears  %d"%data.clears
+	if choir.wave: task="Sunken Choir   •   Wave %d / 3    R   Retreat"%choir.wave
+	if choir.wave and choir.warning.visible: task="MOVE   /   Leave the violet circle!"
+	status.text="%02d:%02d     •     J   Guild journal     •     %dg\nH   Flask ×%d   %.1fs      /      Kite  %s\nEdge +%d     •     Coat +%d     •     G   Call Kite"%[int(data.hour),int(data.hour*60)%60,data.gold,data.flasks,maxf(0.,heal_cd),"Party" if data.party else "Solo",data.blade,data.coat]
+	if ledger.blocked: status.text="SAVING DISABLED\n"+ledger.message+"\nCheck vale1.json before playing."
 	hud.text="BELLFLOWER     /     %s     •     HP %d\n%s\nSky ore   %d     /     Cores   %d     /     Kills   %d"%["Bellsmith" if data.quest==2 else "Wanderer",hp,task,data.ore,data.cores,data.kills]
 	hint.text="%s\nWASD   Move      V   Camera      Esc   Pause\nClick   Combo      Q   Pulse %.1f      Space   Dodge"%["E    "+target.title if target!=null else "Follow the road between the houses",max(0.,burst)]
 	if "--test" in OS.get_cmdline_user_args() and not has_meta("tested"):
@@ -534,5 +691,108 @@ func check_game():
 	for i in 1200:
 		for f in folk: tick_folk(f,.03)
 		for m in mobs: tick_enemy(m,.03)
+	test_expansion()
 	print("PASS roll, combo timing, quest, party, camera, combat, save, simulation")
 	get_tree().quit()
+
+func light_road():
+	while lanterns<mini(12,data.orders):
+		var s=1 if lanterns%2 else -1
+		var post=group(self,Vector3(2.72*s,0,22-7*int(lanterns/2.)))
+		part(post,U*1.35,Vector3(.106,2.7,.106),"472a42",3)
+		part(post,U*2.65,Vector3(.75,.09,.11),"472a42")
+		var lamp=part(post,Vector3(-.28*s,2.25,0),Vector3(.38,.56,.38),"ffbd61",3)
+		lamp.mesh.material.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+		var glow=OmniLight3D.new()
+		post.add_child(glow)
+		glow.position=lamp.position
+		glow.light_color=Color("ff9b43")
+		glow.omni_range=4.6
+		glow.light_energy=1.55
+		lanterns+=1
+
+func test_expansion():
+	var e=InputEventKey.new()
+	e.pressed=true
+	e.keycode=KEY_J
+	_input(e)
+	assert(journal.get_parent().visible)
+	data.ore=4
+	data.gold=24
+	e.keycode=KEY_4
+	_input(e)
+	assert(lanterns==1 and data.gold==36 and data.ore==2)
+	e.keycode=KEY_1
+	_input(e)
+	assert(data.blade==1 and data.gold==32 and data.ore==1)
+	_input(e)
+	assert(data.blade==1 and data.gold==32)
+	e.keycode=KEY_2
+	_input(e)
+	assert(data.coat==1 and data.gold==28)
+	e.keycode=KEY_J
+	_input(e)
+	dash=0.
+	hp=100
+	hurt(13)
+	assert(hp==89)
+	e.keycode=KEY_H
+	_input(e)
+	assert(hp==100 and data.flasks==1)
+	target=choir.gate
+	interact()
+	assert(choir.wave==1 and hero.position.distance_to(choir.CENTER)<12)
+	var opponent=choir.foes[0]
+	hero.position=opponent.a.position+Vector3.BACK
+	strike(false)
+	assert(opponent.hp==57)
+	for room in [1,2,3]:
+		assert(choir.wave==room)
+		if room==3:
+			choir.countdown=1.36
+			choir.tick(.03)
+			assert(choir.warning.visible)
+			hero.position=choir.CENTER+Vector3.BACK*10
+			choir.countdown=.01
+			choir.tick(.03)
+			assert(hp==100)
+		for foe in choir.foes:
+			if foe.a.visible:
+				hero.position=foe.a.position+Vector3.BACK
+				folk[1].a.position=hero.position
+				for j in 12:
+					if foe.a.visible: strike(true)
+		choir.tick(.03)
+		if room<3: choir.tick(1.7)
+	assert(data.clears==1 and choir.wave==0 and data.bond>=5)
+	choir.enter()
+	hurt(999)
+	assert(hp==100 and not choir.wave and data.clears==1)
+	save()
+	var restored=data.duplicate()
+	restored.bond=0
+	restored.clears=0
+	assert(ledger.load_into(savepath,restored))
+	assert(restored.bond==data.bond and restored.clears==1 and restored.pip==folk[3].xp)
+	var path="user://migration-test.json"
+	var old={"quest":1,"party":false,"won":false,"kills":2,"ore":1,"cores":2}
+	for victory in [false,true]:
+		old.won=victory
+		old.quest=2 if victory else 1
+		var writer=FileAccess.open(path,FileAccess.WRITE)
+		writer.store_string(JSON.stringify(old))
+		writer.close()
+		var check=preload("res://ledger.gd").new()
+		var copy={}
+		assert(check.load_into(path,copy))
+		assert(copy.won==victory and copy.ore==1 and copy.flasks==2)
+		assert(FileAccess.file_exists(path+".v02.bak"))
+		assert(check.write(path,copy))
+		for i in 2: assert(check.load_into(path,copy))
+	var bad=FileAccess.open(path,FileAccess.WRITE)
+	bad.store_string("{")
+	bad.close()
+	var broken=preload("res://ledger.gd").new()
+	assert(not broken.load_into(path,{}))
+	assert(not broken.write(path,data) and FileAccess.get_file_as_string(path)=="{")
+	print("PASS guild, orders, upgrades, healing, dungeon, NPC progress, migration and save protection")
